@@ -2,7 +2,7 @@
 
 
 
-Um Progressive Web App (PWA) 100% gratuito, online e responsivo desenvolvido em arquivo único (`index.html`) para organizar o Amigo Oculto da família sem burocracia, com envio direto pelo WhatsApp e privacidade garantida.
+Um Progressive Web App (PWA) 100% gratuito, online e responsivo desenvolvido em arquivo único (`index.html`) para organizar o Amigo Oculto da família sem burocracia, com envio direto pelo WhatsApp, privacidade garantida e dicas de presentes sincronizadas com uma Planilha do Google.
 
 
 
@@ -28,9 +28,9 @@ Um Progressive Web App (PWA) 100% gratuito, online e responsivo desenvolvido em 
 
 * **Brincadeira do Mascote / Caçula (`e Dante`):** Campo opcional no painel do Admin que adiciona um selo especial (por padrão, *"e Dante"*) ao cartão de revelação de todos os participantes, garantindo que o caçula da família seja lembrado por todos sem interferir no ciclo principal.
 
-* **Lista Geral & Dicas de Presente ao Vivo:** Cada participante pode escrever o que gostaria de ganhar no campo *"Minha Sugestão de Presente"*. A dica aparece em tempo real na lista geral (em ordem alfabética) para todos os familiares, sem revelar quem tirou quem.
+* **Lista Geral & Dicas de Presente via Google Sheets:** Cada participante pode escrever o que gostaria de ganhar no campo *"Minha Sugestão de Presente"*. A dica é salva automaticamente em uma Planilha do Google (via Google Apps Script) e exibida na lista geral (em ordem alfabética) para todos os familiares, sem revelar quem tirou quem.
 
-* **PWA Instalável:** Pode ser adicionado à tela inicial do celular (Android e iOS) como um aplicativo nativo.
+* **PWA Instalável:** Pode ser adicionado à tela inicial do celular (Android e iOS) como um aplicativo nativo através do menu do navegador.
 
 
 
@@ -44,7 +44,7 @@ Um Progressive Web App (PWA) 100% gratuito, online e responsivo desenvolvido em 
 
 1. Acesse o painel principal em **[victorcploureiro.github.io/sorteioamigooculto](https://victorcploureiro.github.io/sorteioamigooculto/)** (você entrará automaticamente como **Admin**).
 
-2. Preencha o **Nome do Evento**, o **Valor Sugerido**, um **PIN de Auditoria** opcional (para não estragar sua própria surpresa) e o campo **Mascote / Caçula** (opcional).
+2. Preencha o **Nome do Evento**, o **Valor Sugerido**, um **PIN de Auditoria** opcional (para não estragar sua própria surpresa), o campo **Mascote / Caçula** e confira a **URL da Planilha Google**.
 
 3. Adicione **todos os participantes** — **lembre-se de incluir o seu próprio nome na lista** caso você também vá participar do sorteio (mínimo de 3 pessoas).
 
@@ -68,6 +68,6 @@ Um Progressive Web App (PWA) 100% gratuito, online e responsivo desenvolvido em 
 
 * **Phosphor Icons & Canvas Confetti:** Ícones e animação interativa na revelação do cartão.
 
-* **Firebase Firestore:** Sincronização em tempo real das sugestões de presentes entre os participantes.
+* **Google Sheets + Google Apps Script:** Backend gratuito em planilha para armazenamento e leitura das sugestões de presentes em tempo real.
 
 * **GitHub Pages:** Hospedagem estática gratuita e com HTTPS nativo.
