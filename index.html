@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Amigo Oculto da Família • Desenvolvido por Victor Carrara</title>
+    <title>Amigo Oculto da Família • Sorteio Circular</title>
     <meta name="theme-color" content="#be123c">
     <meta name="description" content="Sorteio de Amigo Oculto 100% gratuito, online e com ciclo único garantido.">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -150,7 +150,7 @@
                             class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition text-sm font-medium">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Caçula (Opcional)</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Mascote / Caçula (Opcional)</label>
                         <input type="text" id="event-mascot" value="Dante" placeholder="Ex: Dante (sai para todos)"
                             class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition text-sm font-medium">
                     </div>
@@ -179,11 +179,13 @@
                 </div>
 
                 <!-- Formulário de Adição -->
-                <form id="add-participant-form" class="flex gap-2" onsubmit="handleAddParticipant(event)">
-                    <input type="text" id="input-name" placeholder="Digite o nome do familiar (inclua o seu também)..." autocomplete="off"
+                <form id="add-participant-form" class="flex flex-col sm:flex-row gap-2" onsubmit="handleAddParticipant(event)">
+                    <input type="text" id="input-name" placeholder="Nome do familiar (inclua o seu)..." autocomplete="off"
                         class="flex-1 px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition text-sm font-medium">
+                    <input type="tel" id="input-phone" placeholder="WhatsApp com DDD (opcional)" autocomplete="off" inputmode="tel"
+                        class="sm:w-52 px-4 py-3 rounded-xl bg-white border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition text-sm font-medium">
                     <button type="submit"
-                        class="px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold text-sm transition flex items-center gap-1.5 shadow-md shrink-0">
+                        class="px-5 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold text-sm transition flex items-center justify-center gap-1.5 shadow-md shrink-0">
                         <i class="ph-bold ph-plus"></i>
                         <span>Adicionar</span>
                     </button>
@@ -373,83 +375,28 @@
             adminPin: '',
             mascotName: 'Dante',
             sheetsApiUrl: DEFAULT_SHEETS_URL,
-            participants: [],
+            participants: [], // Aceita string (legado) ou { name, phone, sent }
             drawId: '',
             pairs: [],
             cycleOrder: []
         };
 
         let isCardFlipped = false;
-        let hasCelebrated = false;
-        let isParticipantMode = false;
-        let currentSecretData = null;
-        let wishesMap = {};
-        let wishesPollInterval = null;
-
-        /**
-         * UTILITÁRIOS DE INTERFACE (TOAST & MODAL)
-         */
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-            const styles = {
-                success: 'bg-emerald-900 text-white border-emerald-700',
-                error: 'bg-rose-900 text-white border-rose-700',
-                info: 'bg-slate-900 text-white border-slate-700'
-            };
-            const icons = {
-                success: 'ph-check-circle text-emerald-400',
-                error: 'ph-warning-circle text-rose-400',
-                info: 'ph-info text-sky-400'
-            };
-
-            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border text-xs font-semibold transition-all duration-300 transform translate-y-0 opacity-100 ${styles[type] || styles.info}`;
-            toast.innerHTML = `<i class="ph-fill ${icons[type] || icons.info} text-lg shrink-0"></i><span>${escapeHTML(message)}</span>`;
-            container.appendChild(toast);
-
-            setTimeout(() => {
-                toast.classList.add('opacity-0', '-translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 3200);
-        }
-
-        function showConfirmModal(title, desc, onConfirm) {
-            const modal = document.getElementById('confirm-modal');
-            document.getElementById('confirm-title').textContent = title;
-            document.getElementById('confirm-desc').textContent = desc;
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-
-            const cleanup = () => {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            };
-
-            document.getElementById('confirm-cancel').onclick = cleanup;
-            document.getElementById('confirm-ok').onclick = () => {
-                cleanup();
-                onConfirm();
-            };
-        }
-
-        function escapeHTML(str) {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
-        /**
-         * PERSISTÊNCIA LOCAL (ADMIN)
-         */
+// ... existing code ... -->
         function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     state = { ...state, ...parsed };
+                    // Normaliza participantes legados (strings) para objetos { name, phone, sent }
+                    if (Array.isArray(state.participants)) {
+                        state.participants = state.participants.map(p =>
+                            typeof p === 'string'
+                                ? { name: p, phone: '', sent: false }
+                                : { name: p.name, phone: p.phone || '', sent: !!p.sent }
+                        );
+                    }
                 }
             } catch (e) {
                 console.warn('Falha ao carregar estado salvo:', e);
@@ -483,25 +430,52 @@
         /**
          * GERENCIAMENTO DE PARTICIPANTES
          */
+        function normalizePhoneBR(rawPhone) {
+            const digits = String(rawPhone || '').replace(/\D/g, '');
+            if (!digits) return '';
+            if (digits.startsWith('55') && digits.length >= 12) return digits;
+            return '55' + digits;
+        }
+
+        function formatPhoneDisplay(digits) {
+            if (!digits) return '';
+            const local = digits.startsWith('55') && digits.length >= 12 ? digits.slice(2) : digits;
+            if (local.length === 11) {
+                return `(${local.slice(0, 2)}) ${local.slice(2, 7)}-${local.slice(7)}`;
+            }
+            if (local.length === 10) {
+                return `(${local.slice(0, 2)}) ${local.slice(2, 6)}-${local.slice(6)}`;
+            }
+            return local;
+        }
+
         function handleAddParticipant(e) {
             e.preventDefault();
-            const input = document.getElementById('input-name');
-            const rawName = input.value.trim();
+            const inputName = document.getElementById('input-name');
+            const inputPhone = document.getElementById('input-phone');
+            const rawName = inputName.value.trim();
             if (!rawName) return;
 
-            const normalized = rawName.replace(/\s+/g, ' ');
-            const exists = state.participants.some(p => p.toLowerCase() === normalized.toLowerCase());
+            const normalizedName = rawName.replace(/\s+/g, ' ');
+            const normalizedPhone = normalizePhoneBR(inputPhone.value);
+
+            const exists = state.participants.some(p => p.name.toLowerCase() === normalizedName.toLowerCase());
             if (exists) {
                 showToast('Este nome já está na lista!', 'error');
-                input.focus();
+                inputName.focus();
                 return;
             }
 
-            state.participants.push(normalized);
+            state.participants.push({
+                name: normalizedName,
+                phone: normalizedPhone,
+                sent: false
+            });
             state.pairs = [];
             state.cycleOrder = [];
-            input.value = '';
-            input.focus();
+            inputName.value = '';
+            inputPhone.value = '';
+            inputName.focus();
 
             saveState();
             renderParticipants();
@@ -552,10 +526,11 @@
             if (count === 0) {
                 list.innerHTML = `<p class="text-xs text-slate-400 italic w-full text-center py-3">Adicione pelo menos 3 participantes para formar o ciclo fechado.</p>`;
             } else {
-                list.innerHTML = state.participants.map((name, idx) => `
+                list.innerHTML = state.participants.map((p, idx) => `
                     <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-900 border border-rose-200/80 text-xs font-bold shadow-sm">
                         <i class="ph-fill ph-user-circle text-rose-500 text-sm"></i>
-                        ${escapeHTML(name)}
+                        <span>${escapeHTML(p.name)}</span>
+                        ${p.phone ? `<span class="text-[10px] font-semibold text-emerald-700 bg-emerald-100/80 px-1.5 py-0.5 rounded-md">${escapeHTML(formatPhoneDisplay(p.phone))}</span>` : ''}
                         <button type="button" onclick="removeParticipant(${idx})" class="ml-0.5 text-rose-400 hover:text-rose-700 transition" title="Remover">
                             <i class="ph-bold ph-x"></i>
                         </button>
@@ -609,10 +584,12 @@
 
             const execute = () => {
                 saveState();
-                const { pairs, cycleOrder } = generateSingleCycleDraw(state.participants);
+                const names = state.participants.map(p => p.name);
+                const { pairs, cycleOrder } = generateSingleCycleDraw(names);
                 state.drawId = Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
                 state.pairs = pairs;
                 state.cycleOrder = cycleOrder;
+                state.participants.forEach(p => { p.sent = false; });
                 saveState();
                 hideAdminAudit();
                 renderParticipants();
@@ -660,7 +637,7 @@
 
         function buildSecretLink(pair) {
             const baseUrl = window.location.href.split('#')[0];
-            const publicRoster = [...state.participants].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            const publicRoster = state.participants.map(p => p.name).sort((a, b) => a.localeCompare(b, 'pt-BR'));
             const payload = {
                 id: state.drawId,
                 u: state.sheetsApiUrl || '',
@@ -672,6 +649,14 @@
                 p: publicRoster
             };
             return `${baseUrl}#s=${encodeSecretPayload(payload)}`;
+        }
+
+        function markAsSent(giverName) {
+            const person = state.participants.find(p => p.name.toLowerCase() === giverName.toLowerCase());
+            if (person && !person.sent) {
+                person.sent = true;
+                saveState();
+            }
         }
 
         /**
@@ -691,22 +676,33 @@
             // Ordena alfabeticamente na exibição do Admin para não entregar a ordem do ciclo
             const displayPairs = [...state.pairs].sort((a, b) => a.giver.localeCompare(b.giver, 'pt-BR'));
 
-            linksList.innerHTML = displayPairs.map((pair, idx) => {
+            linksList.innerHTML = displayPairs.map((pair) => {
+                const personObj = state.participants.find(p => p.name.toLowerCase() === pair.giver.toLowerCase()) || { phone: '', sent: false };
                 const secretUrl = buildSecretLink(pair);
-                const eventLabel = state.eventName || 'Amigo Oculto da Família';
-                const budgetNote = state.eventBudget ? `\n💰 Valor sugerido: ${state.eventBudget}` : '';
-                const waText = `🎁 *${eventLabel}*\n\nOlá, *${pair.giver}*! O sorteio já foi realizado.\nToque no seu link secreto abaixo para descobrir quem você tirou (não compartilhe com ninguém!):\n\n👉 ${secretUrl}${budgetNote}`;
-                const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(waText)}`;
+                const eventLabel = state.eventName || 'Amigo Oculto';
+                const budgetPart = state.eventBudget ? ` • Valor: ${state.eventBudget}` : '';
+
+                // Mensagem sucinta com o link isolado em evidência
+                const waText = `🎁 *${eventLabel}*${budgetPart}\nOlá, *${pair.giver}*! Veja quem você tirou (secreto):\n\n${secretUrl}`;
+
+                const waUrl = personObj.phone
+                    ? `https://wa.me/${personObj.phone}?text=${encodeURIComponent(waText)}`
+                    : `https://api.whatsapp.com/send?text=${encodeURIComponent(waText)}`;
 
                 return `
-                    <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-white border border-slate-200/90 shadow-sm">
+                    <div class="flex items-center justify-between gap-2 p-3 rounded-2xl ${personObj.sent ? 'bg-emerald-50/50 border-emerald-200' : 'bg-white border-slate-200/90'} border shadow-sm transition">
                         <div class="flex items-center gap-2.5 min-w-0">
-                            <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 font-extrabold text-sm flex items-center justify-center shrink-0">
-                                ${escapeHTML(pair.giver.charAt(0).toUpperCase())}
+                            <div class="w-9 h-9 rounded-xl ${personObj.sent ? 'bg-emerald-100 text-emerald-700' : 'bg-rose-100 text-rose-700'} font-extrabold text-sm flex items-center justify-center shrink-0">
+                                ${personObj.sent ? '<i class="ph-bold ph-check text-base"></i>' : escapeHTML(pair.giver.charAt(0).toUpperCase())}
                             </div>
                             <div class="truncate">
-                                <p class="text-sm font-bold text-slate-900 truncate">${escapeHTML(pair.giver)}</p>
-                                <p class="text-[11px] text-slate-400">Link secreto pronto</p>
+                                <div class="flex items-center gap-1.5">
+                                    <p class="text-sm font-bold text-slate-900 truncate">${escapeHTML(pair.giver)}</p>
+                                    ${personObj.sent ? '<span class="text-[10px] font-extrabold text-emerald-700 bg-emerald-100 px-1.5 py-0.5 rounded-md">Enviado</span>' : ''}
+                                </div>
+                                <p class="text-[11px] text-slate-400 truncate">
+                                    ${personObj.phone ? `<i class="ph-fill ph-phone text-emerald-600"></i> ${escapeHTML(formatPhoneDisplay(personObj.phone))}` : 'Sem telefone (selecionar contato)'}
+                                </p>
                             </div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
@@ -714,9 +710,10 @@
                                 class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="Copiar link">
                                 <i class="ph-bold ph-copy text-base"></i>
                             </button>
-                            <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
-                                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
-                                <i class="ph-fill ph-whatsapp-logo text-base"></i> WhatsApp
+                            <a href="${waUrl}" target="_blank" rel="noopener noreferrer" onclick="markAsSent('${escapeHTML(pair.giver)}')"
+                                class="px-3.5 py-2 rounded-xl ${personObj.sent ? 'bg-emerald-700 hover:bg-emerald-800' : 'bg-emerald-600 hover:bg-emerald-700'} text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
+                                <i class="ph-fill ph-whatsapp-logo text-base"></i>
+                                <span>${personObj.phone ? 'Enviar' : 'WhatsApp'}</span>
                             </a>
                         </div>
                     </div>
