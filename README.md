@@ -26,6 +26,8 @@ Um Progressive Web App (PWA) 100% gratuito, online e responsivo desenvolvido em 
 
   * **Participante (Familiares):** Ao abrir o link recebido no WhatsApp (`#s=...`), o sistema entra em **Modo Participante Restrito**, exibindo apenas o cartão interativo com o resultado individual, a lista geral em ordem alfabética e o campo de sugestão de presente.
 
+* **Brincadeira do Mascote / Caçula (`e Dante`):** Campo opcional no painel do Admin que adiciona um selo especial (por padrão, *"e Dante"*) ao cartão de revelação de todos os participantes, garantindo que o caçula da família seja lembrado por todos sem interferir no ciclo principal.
+
 * **Lista Geral & Dicas de Presente ao Vivo:** Cada participante pode escrever o que gostaria de ganhar no campo *"Minha Sugestão de Presente"*. A dica aparece em tempo real na lista geral (em ordem alfabética) para todos os familiares, sem revelar quem tirou quem.
 
 * **PWA Instalável:** Pode ser adicionado à tela inicial do celular (Android e iOS) como um aplicativo nativo.
@@ -42,11 +44,13 @@ Um Progressive Web App (PWA) 100% gratuito, online e responsivo desenvolvido em 
 
 1. Acesse o painel principal em **[victorcploureiro.github.io/sorteioamigooculto](https://victorcploureiro.github.io/sorteioamigooculto/)** (você entrará automaticamente como **Admin**).
 
-2. Preencha o **Nome do Evento**, o **Valor Sugerido** e, se desejar, um **PIN de Auditoria** para não estragar sua própria surpresa.
+2. Preencha o **Nome do Evento**, o **Valor Sugerido**, um **PIN de Auditoria** opcional (para não estragar sua própria surpresa) e o campo **Mascote / Caçula** (opcional).
 
-3. Adicione todos os participantes (mínimo de 3 pessoas) e clique em **Sortear Amigo Oculto**.
+3. Adicione **todos os participantes** — **lembre-se de incluir o seu próprio nome na lista** caso você também vá participar do sorteio (mínimo de 3 pessoas).
 
-4. Clique no botão **WhatsApp** ao lado de cada nome para enviar o link secreto individual para cada familiar.
+4. Clique em **Sortear Amigo Oculto**.
+
+5. Clique no botão **WhatsApp** ao lado de cada nome para enviar o link secreto individual para cada familiar (inclusive o seu!).
 
 
 
