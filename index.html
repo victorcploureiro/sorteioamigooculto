@@ -382,7 +382,84 @@
         };
 
         let isCardFlipped = false;
-// ... existing code ... -->
+        let hasCelebrated = false;
+        let isParticipantMode = false;
+        let currentSecretData = null;
+        let wishesMap = {};
+        let wishesPollInterval = null;
+
+        /**
+         * UTILITÁRIOS DE SEGURANÇA E INTERFACE (TOAST & MODAL)
+         */
+        function escapeHTML(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+
+            const styles = {
+                success: 'bg-emerald-600 text-white border-emerald-500',
+                error: 'bg-rose-600 text-white border-rose-500',
+                info: 'bg-slate-900 text-white border-slate-700'
+            };
+
+            const icons = {
+                success: 'ph-check-circle',
+                error: 'ph-warning-circle',
+                info: 'ph-info'
+            };
+
+            const toast = document.createElement('div');
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border text-xs font-bold transition-all duration-300 transform -translate-y-2 opacity-0 ${styles[type] || styles.info}`;
+            toast.innerHTML = `<i class="ph-fill ${icons[type] || icons.info} text-base shrink-0"></i><span>${escapeHTML(message)}</span>`;
+
+            container.appendChild(toast);
+            requestAnimationFrame(() => {
+                toast.classList.remove('-translate-y-2', 'opacity-0');
+            });
+
+            setTimeout(() => {
+                toast.classList.add('-translate-y-2', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function showConfirmModal(title, desc, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            const titleEl = document.getElementById('confirm-title');
+            const descEl = document.getElementById('confirm-desc');
+            const btnOk = document.getElementById('confirm-ok');
+            const btnCancel = document.getElementById('confirm-cancel');
+
+            titleEl.textContent = title;
+            descEl.textContent = desc;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+                btnOk.onclick = null;
+                btnCancel.onclick = null;
+            };
+
+            btnCancel.onclick = cleanup;
+            btnOk.onclick = () => {
+                cleanup();
+                if (typeof onConfirm === 'function') onConfirm();
+            };
+        }
+
+        /**
+         * PERSISTÊNCIA LOCAL DO ADMIN
+         */
         function loadState() {
             try {
                 const raw = localStorage.getItem(STORAGE_KEY);
@@ -494,15 +571,33 @@
         function clearAllParticipants() {
             showConfirmModal(
                 'Limpar todos os participantes?',
-                'Isso removerá todos os nomes e o sorteio atual.',
-                () => {
+                'Isso removerá todos os nomes, o sorteio atual e apagará os registros da Planilha Google.',
+                async () => {
+                    const sheetsUrl = document.getElementById('sheets-api-url').value.trim();
+
                     state.participants = [];
                     state.pairs = [];
                     state.cycleOrder = [];
+                    state.drawId = '';
                     saveState();
                     renderParticipants();
                     renderResults();
-                    showToast('Lista limpa com sucesso.', 'info');
+
+                    if (sheetsUrl) {
+                        try {
+                            await fetch(sheetsUrl, {
+                                method: 'POST',
+                                headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                                body: JSON.stringify({ action: 'clear' })
+                            });
+                            showToast('Lista e Planilha Google limpas com sucesso!', 'success');
+                        } catch (err) {
+                            console.warn('Falha ao limpar planilha:', err);
+                            showToast('Lista local limpa, mas não foi possível limpar a planilha.', 'info');
+                        }
+                    } else {
+                        showToast('Lista limpa com sucesso.', 'info');
+                    }
                 }
             );
         }
