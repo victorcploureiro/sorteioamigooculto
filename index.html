@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Amigo Oculto da Família • Sorteio Circular</title>
+    <title>Amigo Oculto da Família • Desenvolvido por Victor Carrara</title>
     <meta name="theme-color" content="#be123c">
     <meta name="description" content="Sorteio de Amigo Oculto 100% gratuito, online e com ciclo único garantido.">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -139,7 +139,7 @@
                 </div>
 
                 <!-- Configurações do Evento + Senha Admin -->
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Evento</label>
                         <input type="text" id="event-name" placeholder="Ex: Natal da Família Silva"
@@ -153,6 +153,11 @@
                     <div>
                         <label class="block text-xs font-bold text-slate-700 mb-1">PIN Auditoria (Opcional)</label>
                         <input type="password" id="admin-pin" maxlength="6" inputmode="numeric" placeholder="Ex: 1234"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition text-sm font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Caçula (Opcional)</label>
+                        <input type="text" id="event-mascot" value="Dante" placeholder="Ex: Dante (sai para todos)"
                             class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition text-sm font-medium">
                     </div>
                 </div>
@@ -292,6 +297,10 @@
                             <h2 id="reveal-receiver-name" class="text-2xl sm:text-3xl font-black text-slate-900 break-words max-w-full">
                                 Nome Secreto
                             </h2>
+                            <div id="reveal-mascot-badge" class="hidden mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100 text-amber-900 border border-amber-300/80 text-xs font-extrabold">
+                                <i class="ph-fill ph-baby text-amber-600 text-sm"></i>
+                                <span id="reveal-mascot-text">e Dante</span>
+                            </div>
                             <span class="mt-4 inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400">
                                 <i class="ph-bold ph-eye-slash"></i> Toque novamente para esconder
                             </span>
@@ -433,6 +442,7 @@
             eventName: '',
             eventBudget: '',
             adminPin: '',
+            eventMascot: 'Dante',
             participants: [],
             drawPairs: [],
             cycleOrder: []
@@ -452,6 +462,7 @@
                 state.eventName = document.getElementById('event-name').value.trim();
                 state.eventBudget = document.getElementById('event-budget').value.trim();
                 state.adminPin = document.getElementById('admin-pin').value.trim();
+                state.eventMascot = document.getElementById('event-mascot').value.trim();
                 localStorage.setItem('amigo_oculto_circular_v2', JSON.stringify(state));
             } catch (e) {
                 console.error('Erro ao salvar estado:', e);
@@ -467,6 +478,7 @@
                     document.getElementById('event-name').value = state.eventName || '';
                     document.getElementById('event-budget').value = state.eventBudget || '';
                     document.getElementById('admin-pin').value = state.adminPin || '';
+                    document.getElementById('event-mascot').value = state.eventMascot !== undefined ? state.eventMascot : 'Dante';
                 }
             } catch (e) {
                 console.error('Erro ao carregar estado:', e);
@@ -502,6 +514,7 @@
                     id: drawId,
                     g: giver,
                     r: receiver,
+                    m: state.eventMascot.trim() || '',
                     e: state.eventName.trim() || 'Amigo Oculto da Família',
                     b: state.eventBudget.trim() || '',
                     p: publicRoster
@@ -948,6 +961,15 @@
                     document.getElementById('reveal-giver-name').textContent = decoded.g;
                     document.getElementById('reveal-receiver-name').textContent = decoded.r;
 
+                    const mascotBadge = document.getElementById('reveal-mascot-badge');
+                    const mascotText = document.getElementById('reveal-mascot-text');
+                    if (decoded.m) {
+                        mascotText.textContent = `e ${decoded.m}`;
+                        mascotBadge.classList.remove('hidden');
+                    } else {
+                        mascotBadge.classList.add('hidden');
+                    }
+
                     const budgetEl = document.getElementById('reveal-budget-text');
                     if (decoded.b) {
                         budgetEl.textContent = `Valor sugerido: ${decoded.b}`;
@@ -1141,6 +1163,7 @@
             document.getElementById('event-name').addEventListener('input', saveState);
             document.getElementById('event-budget').addEventListener('input', saveState);
             document.getElementById('admin-pin').addEventListener('input', saveState);
+            document.getElementById('event-mascot').addEventListener('input', saveState);
 
             const isSecretView = checkSecretHashRoute();
             if (!isSecretView) {
