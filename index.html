@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Amigo Oculto da Família • Desenvolvido por Victor Carrara</title>
+    <title>Amigo Oculto da Família • Sorteio Circular</title>
     <meta name="theme-color" content="#be123c">
     <meta name="description" content="Sorteio de Amigo Oculto 100% gratuito, online e com ciclo único garantido.">
     <meta name="apple-mobile-web-app-capable" content="yes">
@@ -69,7 +69,7 @@
 </head>
 <body class="min-h-screen text-slate-800 flex flex-col justify-between selection:bg-rose-200 selection:text-rose-900">
 
-    <!-- Notificação Toast Customizada (Substitui alert/confirm) -->
+    <!-- Notificação Toast Customizada -->
     <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
 
     <!-- Modal de Confirmação Customizado -->
@@ -104,15 +104,9 @@
         </div>
 
         <div class="flex items-center gap-2">
-            <!-- Badge de Perfil Atual -->
             <span id="role-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-white shadow-sm">
                 <i class="ph-fill ph-crown text-amber-400"></i> Admin
             </span>
-
-            <!-- Botão Instalar PWA (aparece se suportado) -->
-            <button id="btn-install-pwa" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-white text-rose-700 border border-rose-200 text-xs font-bold shadow-sm hover:bg-rose-50 transition">
-                <i class="ph-bold ph-download-simple"></i> Instalar App
-            </button>
         </div>
     </header>
 
@@ -156,7 +150,7 @@
                             class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition text-sm font-medium">
                     </div>
                     <div>
-                        <label class="block text-xs font-bold text-slate-700 mb-1">Caçula (Opcional)</label>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Mascote / Caçula (Opcional)</label>
                         <input type="text" id="event-mascot" value="Dante" placeholder="Ex: Dante (sai para todos)"
                             class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition text-sm font-medium">
                     </div>
@@ -227,7 +221,7 @@
                 <!-- Lista de Links Individuais -->
                 <div id="links-list" class="space-y-2.5"></div>
 
-                <!-- Área Exclusiva de Auditoria do Admin (Oculta por padrão para não estragar sua surpresa) -->
+                <!-- Área Exclusiva de Auditoria do Admin -->
                 <div class="mt-6 pt-5 border-t border-slate-200/80">
                     <div class="flex items-center justify-between">
                         <div>
@@ -437,142 +431,135 @@
         /**
          * ESTADO GLOBAL DA APLICAÇÃO
          */
+        const STORAGE_KEY = 'amigo_oculto_circular_v1';
         let state = {
-            drawId: '',
             eventName: '',
             eventBudget: '',
             adminPin: '',
-            eventMascot: 'Dante',
+            mascotName: 'Dante',
             participants: [],
-            drawPairs: [],
+            drawId: '',
+            pairs: [],
             cycleOrder: []
         };
 
-        let isCardRevealed = false;
+        let isCardFlipped = false;
+        let hasCelebrated = false;
         let isParticipantMode = false;
-        let isAuditUnlocked = false;
         let currentSecretData = null;
 
         /**
-         * PERSISTÊNCIA LOCAL (LocalStorage)
+         * UTILITÁRIOS DE INTERFACE (TOAST & MODAL)
          */
-        function saveState() {
-            if (isParticipantMode) return;
-            try {
-                state.eventName = document.getElementById('event-name').value.trim();
-                state.eventBudget = document.getElementById('event-budget').value.trim();
-                state.adminPin = document.getElementById('admin-pin').value.trim();
-                state.eventMascot = document.getElementById('event-mascot').value.trim();
-                localStorage.setItem('amigo_oculto_circular_v2', JSON.stringify(state));
-            } catch (e) {
-                console.error('Erro ao salvar estado:', e);
-            }
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const styles = {
+                success: 'bg-emerald-900 text-white border-emerald-700',
+                error: 'bg-rose-900 text-white border-rose-700',
+                info: 'bg-slate-900 text-white border-slate-700'
+            };
+            const icons = {
+                success: 'ph-check-circle text-emerald-400',
+                error: 'ph-warning-circle text-rose-400',
+                info: 'ph-info text-sky-400'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-xl border text-xs font-semibold transition-all duration-300 transform translate-y-0 opacity-100 ${styles[type] || styles.info}`;
+            toast.innerHTML = `<i class="ph-fill ${icons[type] || icons.info} text-lg shrink-0"></i><span>${escapeHTML(message)}</span>`;
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
         }
 
+        function showConfirmModal(title, desc, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            document.getElementById('confirm-cancel').onclick = cleanup;
+            document.getElementById('confirm-ok').onclick = () => {
+                cleanup();
+                onConfirm();
+            };
+        }
+
+        function escapeHTML(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        /**
+         * PERSISTÊNCIA LOCAL (ADMIN)
+         */
         function loadState() {
             try {
-                const saved = localStorage.getItem('amigo_oculto_circular_v2');
-                if (saved) {
-                    const parsed = JSON.parse(saved);
+                const raw = localStorage.getItem(STORAGE_KEY);
+                if (raw) {
+                    const parsed = JSON.parse(raw);
                     state = { ...state, ...parsed };
-                    document.getElementById('event-name').value = state.eventName || '';
-                    document.getElementById('event-budget').value = state.eventBudget || '';
-                    document.getElementById('admin-pin').value = state.adminPin || '';
-                    document.getElementById('event-mascot').value = state.eventMascot !== undefined ? state.eventMascot : 'Dante';
                 }
             } catch (e) {
-                console.error('Erro ao carregar estado:', e);
+                console.warn('Falha ao carregar estado salvo:', e);
+            }
+
+            document.getElementById('event-name').value = state.eventName || '';
+            document.getElementById('event-budget').value = state.eventBudget || '';
+            document.getElementById('admin-pin').value = state.adminPin || '';
+            document.getElementById('event-mascot').value = state.mascotName !== undefined ? state.mascotName : 'Dante';
+        }
+
+        function saveState() {
+            state.eventName = document.getElementById('event-name').value.trim();
+            state.eventBudget = document.getElementById('event-budget').value.trim();
+            state.adminPin = document.getElementById('admin-pin').value.trim();
+            state.mascotName = document.getElementById('event-mascot').value.trim();
+
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            } catch (e) {
+                console.warn('Falha ao salvar estado:', e);
+            }
+
+            if (state.pairs && state.pairs.length > 0) {
+                renderResults();
             }
         }
 
         /**
-         * ALGORITMO DA REGRA DE OURO: CICLO HAMILTONIANO ÚNICO
-         */
-        function generateSingleCycleDraw(participantsList) {
-            const shuffled = [...participantsList];
-
-            for (let i = shuffled.length - 1; i > 0; i--) {
-                const randomBuffer = new Uint32Array(1);
-                window.crypto.getRandomValues(randomBuffer);
-                const j = randomBuffer[0] % (i + 1);
-                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-            }
-
-            const pairs = [];
-            const n = shuffled.length;
-            const drawId = Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
-            state.drawId = drawId;
-            state.cycleOrder = [...shuffled];
-
-            const publicRoster = [...participantsList].sort((a, b) => a.localeCompare(b, 'pt-BR'));
-
-            for (let i = 0; i < n; i++) {
-                const giver = shuffled[i];
-                const receiver = shuffled[(i + 1) % n];
-
-                const payload = {
-                    id: drawId,
-                    g: giver,
-                    r: receiver,
-                    m: state.eventMascot.trim() || '',
-                    e: state.eventName.trim() || 'Amigo Oculto da Família',
-                    b: state.eventBudget.trim() || '',
-                    p: publicRoster
-                };
-
-                pairs.push({
-                    giver,
-                    receiver,
-                    token: encodeSecretPayload(payload)
-                });
-            }
-
-            return pairs.sort((a, b) => a.giver.localeCompare(b.giver, 'pt-BR'));
-        }
-
-        /**
-         * CODIFICAÇÃO E DECODIFICAÇÃO SEGURA PARA URL (UTF-8 -> Base64 URL-Safe)
-         */
-        function encodeSecretPayload(obj) {
-            const jsonStr = JSON.stringify(obj);
-            const utf8Bytes = new TextEncoder().encode(jsonStr);
-            let binaryStr = '';
-            utf8Bytes.forEach(b => binaryStr += String.fromCharCode(b));
-            return btoa(binaryStr).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-        }
-
-        function decodeSecretPayload(token) {
-            let base64 = token.replace(/-/g, '+').replace(/_/g, '/');
-            while (base64.length % 4) base64 += '=';
-            const binaryStr = atob(base64);
-            const bytes = new Uint8Array(binaryStr.length);
-            for (let i = 0; i < binaryStr.length; i++) {
-                bytes[i] = binaryStr.charCodeAt(i);
-            }
-            const jsonStr = new TextDecoder().decode(bytes);
-            return JSON.parse(jsonStr);
-        }
-
-        /**
-         * MANIPULAÇÃO DE PARTICIPANTES (MODO ADMIN)
+         * GERENCIAMENTO DE PARTICIPANTES
          */
         function handleAddParticipant(e) {
             e.preventDefault();
             const input = document.getElementById('input-name');
-            const name = input.value.trim();
+            const rawName = input.value.trim();
+            if (!rawName) return;
 
-            if (!name) return;
-
-            const exists = state.participants.some(p => p.toLowerCase() === name.toLowerCase());
+            const normalized = rawName.replace(/\s+/g, ' ');
+            const exists = state.participants.some(p => p.toLowerCase() === normalized.toLowerCase());
             if (exists) {
-                showToast('Esse nome já está na lista!', 'warning');
+                showToast('Este nome já está na lista!', 'error');
+                input.focus();
                 return;
             }
 
-            state.participants.push(name);
-            state.drawPairs = [];
+            state.participants.push(normalized);
+            state.pairs = [];
             state.cycleOrder = [];
-            isAuditUnlocked = false;
             input.value = '';
             input.focus();
 
@@ -583,9 +570,8 @@
 
         function removeParticipant(index) {
             state.participants.splice(index, 1);
-            state.drawPairs = [];
+            state.pairs = [];
             state.cycleOrder = [];
-            isAuditUnlocked = false;
             saveState();
             renderParticipants();
             renderResults();
@@ -594,12 +580,11 @@
         function clearAllParticipants() {
             showConfirmModal(
                 'Limpar todos os participantes?',
-                'Isso apagará toda a lista atual e os links gerados.',
+                'Isso removerá todos os nomes e o sorteio atual.',
                 () => {
                     state.participants = [];
-                    state.drawPairs = [];
+                    state.pairs = [];
                     state.cycleOrder = [];
-                    isAuditUnlocked = false;
                     saveState();
                     renderParticipants();
                     renderResults();
@@ -608,122 +593,8 @@
             );
         }
 
-        function performCircularDraw(isRedraw = false) {
-            if (state.participants.length < 3) {
-                showToast('Adicione pelo menos 3 pessoas para criar um ciclo fechado.', 'warning');
-                return;
-            }
-
-            const execute = () => {
-                saveState();
-                state.drawPairs = generateSingleCycleDraw(state.participants);
-                isAuditUnlocked = false;
-                saveState();
-                renderResults();
-                showToast('Sorteio circular gerado! Nenhum subgrupo foi criado.', 'success');
-
-                setTimeout(() => {
-                    document.getElementById('results-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }, 100);
-            };
-
-            if (isRedraw && state.drawPairs.length > 0) {
-                showConfirmModal(
-                    'Refazer o sorteio?',
-                    'Os links antigos serão invalidados e novos pares em ciclo único serão gerados.',
-                    execute
-                );
-            } else {
-                execute();
-            }
-        }
-
-        /**
-         * AUDITORIA DO ADMIN (COM SUPORTE A PIN)
-         */
-        function toggleAdminAudit() {
-            if (isAuditUnlocked) {
-                hideAdminAudit();
-                return;
-            }
-
-            const configuredPin = document.getElementById('admin-pin').value.trim();
-            if (configuredPin) {
-                showPinPromptModal(configuredPin, () => {
-                    revealAdminAudit();
-                });
-            } else {
-                revealAdminAudit();
-            }
-        }
-
-        function revealAdminAudit() {
-            isAuditUnlocked = true;
-            const panel = document.getElementById('admin-audit-panel');
-            const visual = document.getElementById('audit-cycle-visual');
-            const label = document.getElementById('audit-btn-label');
-
-            if (state.cycleOrder && state.cycleOrder.length >= 3) {
-                const chain = [...state.cycleOrder, state.cycleOrder[0]].join(' ➔ ');
-                visual.textContent = chain;
-            } else {
-                visual.textContent = 'Realize o sorteio para visualizar o ciclo completo.';
-            }
-
-            panel.classList.remove('hidden');
-            label.textContent = 'Bloqueado';
-        }
-
-        function hideAdminAudit() {
-            isAuditUnlocked = false;
-            document.getElementById('admin-audit-panel').classList.add('hidden');
-            document.getElementById('audit-btn-label').textContent = 'Desbloquear';
-        }
-
-        function showPinPromptModal(expectedPin, onSuccess) {
-            const modal = document.getElementById('confirm-modal');
-            const titleEl = document.getElementById('confirm-title');
-            const descEl = document.getElementById('confirm-desc');
-            const okBtn = document.getElementById('confirm-ok');
-            const cancelBtn = document.getElementById('confirm-cancel');
-
-            titleEl.textContent = 'Digite o PIN do Admin';
-            descEl.innerHTML = `
-                <span class="block mb-3">Informe a senha configurada para visualizar o mapa completo:</span>
-                <input type="password" id="modal-pin-input" maxlength="6" inputmode="numeric" placeholder="••••"
-                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-center text-lg font-bold tracking-widest focus:border-rose-500 outline-none">
-            `;
-
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-
-            setTimeout(() => {
-                const inp = document.getElementById('modal-pin-input');
-                if (inp) inp.focus();
-            }, 50);
-
-            const cleanup = () => {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            };
-
-            okBtn.onclick = () => {
-                const typed = document.getElementById('modal-pin-input')?.value.trim();
-                if (typed === expectedPin) {
-                    cleanup();
-                    onSuccess();
-                } else {
-                    showToast('PIN incorreto!', 'warning');
-                }
-            };
-            cancelBtn.onclick = cleanup;
-        }
-
-        /**
-         * RENDERIZAÇÃO DA INTERFACE (MODO ADMIN)
-         */
         function renderParticipants() {
-            const listEl = document.getElementById('participants-list');
+            const list = document.getElementById('participants-list');
             const countEl = document.getElementById('participant-count');
             const clearBtn = document.getElementById('btn-clear-all');
             const genBtn = document.getElementById('btn-generate');
@@ -738,164 +609,351 @@
                 clearBtn.classList.add('hidden');
             }
 
+            if (count === 0) {
+                list.innerHTML = `<p class="text-xs text-slate-400 italic w-full text-center py-3">Adicione pelo menos 3 participantes para formar o ciclo fechado.</p>`;
+            } else {
+                list.innerHTML = state.participants.map((name, idx) => `
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 text-rose-900 border border-rose-200/80 text-xs font-bold shadow-sm">
+                        <i class="ph-fill ph-user-circle text-rose-500 text-sm"></i>
+                        ${escapeHTML(name)}
+                        <button type="button" onclick="removeParticipant(${idx})" class="ml-0.5 text-rose-400 hover:text-rose-700 transition" title="Remover">
+                            <i class="ph-bold ph-x"></i>
+                        </button>
+                    </span>
+                `).join('');
+            }
+
             if (count < 3) {
                 genBtn.disabled = true;
                 const missing = 3 - count;
                 genText.textContent = `Adicione mais ${missing} ${missing === 1 ? 'pessoa' : 'pessoas'}`;
             } else {
                 genBtn.disabled = false;
-                genText.textContent = `Sortear Amigo Oculto (${count} pessoas)`;
+                genText.textContent = state.pairs.length > 0 ? 'Refazer Sorteio Circular' : 'Sortear Amigo Oculto';
             }
-
-            if (count === 0) {
-                listEl.innerHTML = `
-                    <p class="text-xs text-slate-400 italic w-full text-center py-3">
-                        Adicione pelo menos 3 participantes para formar o ciclo fechado.
-                    </p>
-                `;
-                return;
-            }
-
-            listEl.innerHTML = state.participants.map((name, idx) => `
-                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-950 text-xs font-semibold">
-                    <span>${escapeHtml(name)}</span>
-                    <button type="button" onclick="removeParticipant(${idx})" class="text-rose-400 hover:text-rose-700 p-0.5 rounded-md transition" title="Remover">
-                        <i class="ph-bold ph-x"></i>
-                    </button>
-                </span>
-            `).join('');
-        }
-
-        function renderResults() {
-            const card = document.getElementById('results-card');
-            const list = document.getElementById('links-list');
-
-            if (!state.drawPairs || state.drawPairs.length === 0) {
-                card.classList.add('hidden');
-                return;
-            }
-
-            card.classList.remove('hidden');
-            hideAdminAudit();
-
-            list.innerHTML = state.drawPairs.map((pair, idx) => `
-                <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-sm">
-                    <div class="flex items-center gap-3 min-w-0">
-                        <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 font-bold text-sm flex items-center justify-center shrink-0">
-                            ${escapeHtml(pair.giver.charAt(0).toUpperCase())}
-                        </div>
-                        <div class="min-w-0">
-                            <p class="font-bold text-sm text-slate-900 truncate">${escapeHtml(pair.giver)}</p>
-                            <p class="text-[11px] text-slate-400">Link secreto individual pronto</p>
-                        </div>
-                    </div>
-
-                    <div class="flex items-center gap-1.5 shrink-0">
-                        <button type="button" onclick="copySecretLink(${idx})" title="Copiar Link"
-                            class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
-                            <i class="ph-bold ph-copy text-base"></i>
-                        </button>
-                        <button type="button" onclick="shareWhatsApp(${idx})"
-                            class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
-                            <i class="ph-bold ph-whatsapp-logo text-base"></i> WhatsApp
-                        </button>
-                    </div>
-                </div>
-            `).join('');
         }
 
         /**
-         * COMPARTILHAMENTO VIA WHATSAPP E CLIPBOARD
+         * ALGORITMO DE CICLO HAMILTONIANO ALEATÓRIO (REGRA DE OURO)
          */
-        function buildShareUrl(token) {
-            const baseUrl = window.location.href.split('#')[0];
-            return `${baseUrl}#s=${token}`;
+        function getSecureRandomInt(max) {
+            const array = new Uint32Array(1);
+            window.crypto.getRandomValues(array);
+            return array[0] % max;
         }
 
-        function shareWhatsApp(index) {
-            const pair = state.drawPairs[index];
-            if (!pair) return;
+        function generateSingleCycleDraw(participants) {
+            const shuffled = [...participants];
+            // Embaralhamento Fisher-Yates com entropia criptográfica
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = getSecureRandomInt(i + 1);
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
 
-            const link = buildShareUrl(pair.token);
-            const eventTitle = state.eventName.trim() || 'Amigo Oculto da Família';
-            const message = `🎁 *${eventTitle}*\n\nOlá, *${pair.giver}*! O sorteio já foi realizado.\nToque no seu link secreto abaixo para descobrir quem você tirou (não compartilhe com ninguém!):\n\n👉 ${link}`;
+            // Encadeamento estritamente circular: A -> B -> C -> ... -> A
+            const pairs = [];
+            for (let i = 0; i < shuffled.length; i++) {
+                const giver = shuffled[i];
+                const receiver = shuffled[(i + 1) % shuffled.length];
+                pairs.push({ giver, receiver });
+            }
 
-            const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
-            window.open(waUrl, '_blank', 'noopener,noreferrer');
+            return { pairs, cycleOrder: shuffled };
         }
 
-        function copySecretLink(index) {
-            const pair = state.drawPairs[index];
-            if (!pair) return;
+        function performCircularDraw(confirmRedo = false) {
+            if (state.participants.length < 3) {
+                showToast('Adicione pelo menos 3 participantes.', 'error');
+                return;
+            }
 
-            const link = buildShareUrl(pair.token);
-            const tempInput = document.createElement('textarea');
-            tempInput.value = link;
-            document.body.appendChild(tempInput);
-            tempInput.select();
-            document.execCommand('copy');
-            document.body.removeChild(tempInput);
+            const execute = () => {
+                saveState();
+                const { pairs, cycleOrder } = generateSingleCycleDraw(state.participants);
+                state.drawId = Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+                state.pairs = pairs;
+                state.cycleOrder = cycleOrder;
+                saveState();
+                hideAdminAudit();
+                renderParticipants();
+                renderResults();
+                showToast('Sorteio circular gerado! Envie os links pelo WhatsApp.', 'success');
+            };
 
-            showToast(`Link de ${pair.giver} copiado!`, 'success');
-        }
-
-        /**
-         * MODO PARTICIPANTE (ROTA DE REVELAÇÃO VIA HASH #s=...)
-         */
-        function applyRoleHeaderUI() {
-            const badge = document.getElementById('role-badge');
-            const subtitle = document.getElementById('role-subtitle');
-
-            if (isParticipantMode) {
-                badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-200';
-                badge.innerHTML = '<i class="ph-fill ph-user-circle"></i> Participante';
-                subtitle.textContent = 'Acesso Secreto Individual';
+            if (confirmRedo && state.pairs.length > 0) {
+                showConfirmModal(
+                    'Refazer o sorteio?',
+                    'Os links antigos serão invalidados e um novo ciclo será criado.',
+                    execute
+                );
             } else {
-                badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-white shadow-sm';
-                badge.innerHTML = '<i class="ph-fill ph-crown text-amber-400"></i> Admin';
-                subtitle.textContent = 'Ciclo Único • Família';
+                execute();
             }
         }
 
-        function renderParticipantRosterWithWishes(wishesMap) {
-            if (!currentSecretData || !Array.isArray(currentSecretData.p)) return;
-            const rosterList = document.getElementById('reveal-participants-list');
-            if (!rosterList) return;
+        /**
+         * CODIFICAÇÃO E DECODIFICAÇÃO DE LINKS SECRETOS (BASE64 URL-SAFE)
+         */
+        function encodeSecretPayload(payloadObj) {
+            const jsonStr = JSON.stringify(payloadObj);
+            const utf8Bytes = new TextEncoder().encode(jsonStr);
+            let binary = '';
+            for (let i = 0; i < utf8Bytes.length; i++) {
+                binary += String.fromCharCode(utf8Bytes[i]);
+            }
+            return btoa(binary).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
 
-            rosterList.innerHTML = currentSecretData.p.map((personName) => {
-                const isMe = personName.toLowerCase() === currentSecretData.g.toLowerCase();
-                const wish = (wishesMap && wishesMap[personName.toLowerCase()]) || '';
+        function decodeSecretPayload(encoded) {
+            let base64 = encoded.replace(/-/g, '+').replace(/_/g, '/');
+            while (base64.length % 4) {
+                base64 += '=';
+            }
+            const binary = atob(base64);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            const jsonStr = new TextDecoder().decode(bytes);
+            return JSON.parse(jsonStr);
+        }
+
+        function buildSecretLink(pair) {
+            const baseUrl = window.location.href.split('#')[0];
+            const publicRoster = [...state.participants].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+            const payload = {
+                id: state.drawId,
+                e: state.eventName || 'Amigo Oculto da Família',
+                b: state.eventBudget || '',
+                m: state.mascotName || '',
+                g: pair.giver,
+                r: pair.receiver,
+                p: publicRoster
+            };
+            return `${baseUrl}#s=${encodeSecretPayload(payload)}`;
+        }
+
+        /**
+         * RENDERIZAÇÃO DOS LINKS DO ADMIN E AUDITORIA
+         */
+        function renderResults() {
+            const resultsCard = document.getElementById('results-card');
+            const linksList = document.getElementById('links-list');
+
+            if (!state.pairs || state.pairs.length === 0) {
+                resultsCard.classList.add('hidden');
+                return;
+            }
+
+            resultsCard.classList.remove('hidden');
+
+            // Ordena alfabeticamente na exibição do Admin para não entregar a ordem do ciclo
+            const displayPairs = [...state.pairs].sort((a, b) => a.giver.localeCompare(b.giver, 'pt-BR'));
+
+            linksList.innerHTML = displayPairs.map((pair, idx) => {
+                const secretUrl = buildSecretLink(pair);
+                const eventLabel = state.eventName || 'Amigo Oculto da Família';
+                const budgetNote = state.eventBudget ? `\n💰 Valor sugerido: ${state.eventBudget}` : '';
+                const waText = `🎁 *${eventLabel}*\n\nOlá, *${pair.giver}*! O sorteio já foi realizado.\nToque no seu link secreto abaixo para descobrir quem você tirou (não compartilhe com ninguém!):\n\n👉 ${secretUrl}${budgetNote}`;
+                const waUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(waText)}`;
 
                 return `
-                    <div class="p-3 rounded-2xl ${isMe ? 'bg-rose-50/90 border border-rose-200' : 'bg-slate-50/80 border border-slate-200/70'} flex flex-col gap-1">
-                        <div class="flex items-center justify-between gap-2">
-                            <div class="flex items-center gap-2 min-w-0">
-                                <span class="w-6 h-6 rounded-full ${isMe ? 'bg-rose-600 text-white' : 'bg-white text-slate-600 border border-slate-200'} text-[11px] font-bold flex items-center justify-center shrink-0">
-                                    ${escapeHtml(personName.charAt(0).toUpperCase())}
-                                </span>
-                                <span class="text-xs font-bold ${isMe ? 'text-rose-900' : 'text-slate-800'} truncate">
-                                    ${escapeHtml(personName)}
-                                </span>
+                    <div class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-white border border-slate-200/90 shadow-sm">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 font-extrabold text-sm flex items-center justify-center shrink-0">
+                                ${escapeHTML(pair.giver.charAt(0).toUpperCase())}
                             </div>
-                            ${isMe ? '<span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-200/70 text-rose-800 shrink-0">Você</span>' : ''}
+                            <div class="truncate">
+                                <p class="text-sm font-bold text-slate-900 truncate">${escapeHTML(pair.giver)}</p>
+                                <p class="text-[11px] text-slate-400">Link secreto pronto</p>
+                            </div>
                         </div>
-                        <div class="pl-8 text-[11px] leading-snug">
-                            ${wish
-                                ? `<span class="text-slate-700 font-medium flex items-start gap-1"><i class="ph-fill ph-gift text-rose-500 mt-0.5 shrink-0"></i> <span>${escapeHtml(wish)}</span></span>`
-                                : `<span class="text-slate-400 italic">Ainda não informou sugestão de presente</span>`
-                            }
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="copySecretLink('${secretUrl}', '${escapeHTML(pair.giver)}')"
+                                class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition" title="Copiar link">
+                                <i class="ph-bold ph-copy text-base"></i>
+                            </button>
+                            <a href="${waUrl}" target="_blank" rel="noopener noreferrer"
+                                class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm">
+                                <i class="ph-fill ph-whatsapp-logo text-base"></i> WhatsApp
+                            </a>
                         </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Atualiza visualização de auditoria caso esteja aberta
+            const auditVisual = document.getElementById('audit-cycle-visual');
+            if (state.cycleOrder && state.cycleOrder.length > 0) {
+                const chain = [...state.cycleOrder, state.cycleOrder[0]].map(n => escapeHTML(n)).join('  ➔  ');
+                auditVisual.innerHTML = chain;
+            }
+        }
+
+        function copySecretLink(url, giverName) {
+            navigator.clipboard.writeText(url).then(() => {
+                showToast(`Link de ${giverName} copiado!`, 'success');
+            }).catch(() => {
+                showToast('Não foi possível copiar automaticamente.', 'error');
+            });
+        }
+
+        function toggleAdminAudit() {
+            const panel = document.getElementById('admin-audit-panel');
+            if (!panel.classList.contains('hidden')) {
+                hideAdminAudit();
+                return;
+            }
+
+            if (state.adminPin) {
+                const entered = window.prompt('Digite o PIN de Auditoria configurado:');
+                if (entered === null) return;
+                if (entered.trim() !== state.adminPin) {
+                    showToast('PIN incorreto! Auditoria bloqueada.', 'error');
+                    return;
+                }
+            }
+
+            panel.classList.remove('hidden');
+            document.getElementById('audit-btn-label').textContent = 'Ocultar';
+        }
+
+        function hideAdminAudit() {
+            document.getElementById('admin-audit-panel').classList.add('hidden');
+            document.getElementById('audit-btn-label').textContent = 'Desbloquear';
+        }
+
+        /**
+         * ROTEAMENTO E MODO PARTICIPANTE (TELA DE REVELAÇÃO)
+         */
+        function checkSecretHashRoute() {
+            const hash = window.location.hash || '';
+            if (!hash.startsWith('#s=')) {
+                isParticipantMode = false;
+                document.getElementById('view-admin').classList.remove('hidden');
+                document.getElementById('view-reveal').classList.add('hidden');
+                document.getElementById('role-badge').innerHTML = '<i class="ph-fill ph-crown text-amber-400"></i> Admin';
+                document.getElementById('role-badge').className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-white shadow-sm';
+                return false;
+            }
+
+            try {
+                const encoded = hash.slice(3);
+                const data = decodeSecretPayload(encoded);
+                if (!data || !data.g || !data.r) {
+                    throw new Error('Payload inválido');
+                }
+
+                isParticipantMode = true;
+                currentSecretData = data;
+                isCardFlipped = false;
+                hasCelebrated = false;
+
+                // Ativa modo participante restrito
+                document.getElementById('view-admin').classList.add('hidden');
+                document.getElementById('view-reveal').classList.remove('hidden');
+                document.getElementById('reveal-card-inner').classList.remove('flip-card-flipped');
+
+                document.getElementById('role-badge').innerHTML = '<i class="ph-fill ph-user text-rose-200"></i> Participante';
+                document.getElementById('role-badge').className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-700 text-white shadow-sm';
+
+                // Preenche textos da revelação
+                document.getElementById('reveal-event-badge').textContent = data.e || 'Amigo Oculto da Família';
+                document.getElementById('reveal-giver-name').textContent = data.g;
+                document.getElementById('reveal-receiver-name').textContent = data.r;
+
+                const budgetEl = document.getElementById('reveal-budget-text');
+                if (data.b) {
+                    budgetEl.textContent = `Valor sugerido: ${data.b}`;
+                    budgetEl.classList.remove('hidden');
+                } else {
+                    budgetEl.classList.add('hidden');
+                }
+
+                // Selo especial do Mascote / Caçula ("e Dante")
+                const mascotBadge = document.getElementById('reveal-mascot-badge');
+                const mascotText = document.getElementById('reveal-mascot-text');
+                if (data.m && data.m.trim() !== '') {
+                    mascotText.textContent = `e ${data.m.trim()}`;
+                    mascotBadge.classList.remove('hidden');
+                } else {
+                    mascotBadge.classList.add('hidden');
+                }
+
+                // Lista geral de participantes em ordem alfabética
+                const rosterBox = document.getElementById('reveal-participants-box');
+                const wishFormBox = document.getElementById('gift-wish-form-box');
+                if (Array.isArray(data.p) && data.p.length > 0) {
+                    rosterBox.classList.remove('hidden');
+                    document.getElementById('reveal-participants-count').textContent = `${data.p.length} pessoas`;
+                    renderPublicRoster(data.p, data.g, window.cloudSync?.wishesMap || {});
+
+                    if (data.id) {
+                        wishFormBox.classList.remove('hidden');
+                        if (window.cloudSync?.ready && typeof window.subscribeToGroupWishes === 'function') {
+                            window.subscribeToGroupWishes(data.id, (wishesMap) => {
+                                renderPublicRoster(data.p, data.g, wishesMap);
+                                const myWish = wishesMap[data.g.toLowerCase()];
+                                const inputWish = document.getElementById('input-my-wish');
+                                if (myWish && document.activeElement !== inputWish) {
+                                    inputWish.value = myWish;
+                                }
+                            });
+                        }
+                    } else {
+                        wishFormBox.classList.add('hidden');
+                    }
+                } else {
+                    rosterBox.classList.add('hidden');
+                }
+
+                return true;
+            } catch (err) {
+                console.error('Erro ao ler link secreto:', err);
+                showToast('Link secreto inválido ou corrompido.', 'error');
+                return false;
+            }
+        }
+
+        window.onCloudReady = function() {
+            if (isParticipantMode && currentSecretData && currentSecretData.id && Array.isArray(currentSecretData.p)) {
+                window.subscribeToGroupWishes(currentSecretData.id, (wishesMap) => {
+                    renderPublicRoster(currentSecretData.p, currentSecretData.g, wishesMap);
+                    const myWish = wishesMap[currentSecretData.g.toLowerCase()];
+                    const inputWish = document.getElementById('input-my-wish');
+                    if (myWish && document.activeElement !== inputWish) {
+                        inputWish.value = myWish;
+                    }
+                });
+            }
+        };
+
+        function renderPublicRoster(roster, currentGiver, wishesMap) {
+            const listEl = document.getElementById('reveal-participants-list');
+            const sorted = [...roster].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+            listEl.innerHTML = sorted.map(name => {
+                const isMe = name.toLowerCase() === currentGiver.toLowerCase();
+                const wish = wishesMap[name.toLowerCase()] || '';
+                return `
+                    <div class="p-3 rounded-2xl ${isMe ? 'bg-rose-50/90 border border-rose-200' : 'bg-slate-50/90 border border-slate-200/70'} flex flex-col gap-1">
+                        <div class="flex items-center justify-between">
+                            <span class="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                                <i class="ph-fill ph-user-circle ${isMe ? 'text-rose-500' : 'text-slate-400'} text-base"></i>
+                                ${escapeHTML(name)}
+                                ${isMe ? '<span class="px-1.5 py-0.5 rounded-md bg-rose-200/70 text-rose-800 text-[10px] font-extrabold">você</span>' : ''}
+                            </span>
+                        </div>
+                        <p class="text-[11px] ${wish ? 'text-slate-700 font-medium' : 'text-slate-400 italic'} pl-5">
+                            ${wish ? `🎁 Dica: ${escapeHTML(wish)}` : 'Nenhuma dica de presente cadastrada ainda.'}
+                        </p>
                     </div>
                 `;
             }).join('');
         }
 
         async function saveMyGiftWish() {
-            if (!currentSecretData || !currentSecretData.id) {
-                showToast('Peça ao organizador para gerar um novo link para habilitar sugestões.', 'info');
-                return;
-            }
-
+            if (!currentSecretData || !currentSecretData.id || !currentSecretData.g) return;
             const input = document.getElementById('input-my-wish');
             const btn = document.getElementById('btn-save-wish');
             const wishText = input.value.trim();
@@ -904,136 +962,36 @@
             btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Salvando...';
 
             try {
-                if (window.saveParticipantWishToCloud) {
+                if (typeof window.saveParticipantWishToCloud === 'function') {
                     const ok = await window.saveParticipantWishToCloud(currentSecretData.id, currentSecretData.g, wishText);
                     if (ok) {
-                        showToast('Sugestão de presente atualizada para todo o grupo!', 'success');
+                        showToast('Sua dica de presente foi atualizada!', 'success');
                     } else {
-                        showToast('Conectando ao servidor... Tente novamente em instantes.', 'warning');
+                        showToast('Sincronização offline no momento. Tente novamente em instantes.', 'error');
                     }
                 }
             } catch (err) {
                 console.error(err);
-                showToast('Não foi possível salvar agora. Verifique sua internet.', 'warning');
+                showToast('Erro ao salvar sugestão.', 'error');
             } finally {
                 btn.disabled = false;
                 btn.innerHTML = '<i class="ph-bold ph-floppy-disk"></i> Salvar';
             }
         }
 
-        window.onCloudReady = function() {
-            if (isParticipantMode && currentSecretData && currentSecretData.id && window.subscribeToGroupWishes) {
-                window.subscribeToGroupWishes(currentSecretData.id, (wishesMap) => {
-                    const myInput = document.getElementById('input-my-wish');
-                    if (myInput && document.activeElement !== myInput) {
-                        const savedMine = wishesMap[currentSecretData.g.toLowerCase()];
-                        if (savedMine !== undefined && myInput.value === '') {
-                            myInput.value = savedMine;
-                        }
-                    }
-                    renderParticipantRosterWithWishes(wishesMap);
-                });
-            }
-        };
-
-        function checkSecretHashRoute() {
-            const hash = window.location.hash;
-            if (!hash || !hash.startsWith('#s=')) {
-                isParticipantMode = false;
-                currentSecretData = null;
-                applyRoleHeaderUI();
-                return false;
-            }
-
-            try {
-                const token = hash.substring(3);
-                const decoded = decodeSecretPayload(token);
-
-                if (decoded && decoded.g && decoded.r) {
-                    isParticipantMode = true;
-                    currentSecretData = decoded;
-                    applyRoleHeaderUI();
-
-                    document.getElementById('view-admin').classList.add('hidden');
-                    document.getElementById('view-reveal').classList.remove('hidden');
-
-                    document.getElementById('reveal-event-badge').textContent = decoded.e || 'Amigo Oculto da Família';
-                    document.getElementById('reveal-giver-name').textContent = decoded.g;
-                    document.getElementById('reveal-receiver-name').textContent = decoded.r;
-
-                    const mascotBadge = document.getElementById('reveal-mascot-badge');
-                    const mascotText = document.getElementById('reveal-mascot-text');
-                    if (decoded.m) {
-                        mascotText.textContent = `e ${decoded.m}`;
-                        mascotBadge.classList.remove('hidden');
-                    } else {
-                        mascotBadge.classList.add('hidden');
-                    }
-
-                    const budgetEl = document.getElementById('reveal-budget-text');
-                    if (decoded.b) {
-                        budgetEl.textContent = `Valor sugerido: ${decoded.b}`;
-                        budgetEl.classList.remove('hidden');
-                    } else {
-                        budgetEl.classList.add('hidden');
-                    }
-
-                    isCardRevealed = false;
-                    document.getElementById('reveal-card-inner').classList.remove('flip-card-flipped');
-
-                    const rosterBox = document.getElementById('reveal-participants-box');
-                    const rosterCount = document.getElementById('reveal-participants-count');
-                    const wishFormBox = document.getElementById('gift-wish-form-box');
-
-                    if (Array.isArray(decoded.p) && decoded.p.length > 0) {
-                        rosterCount.textContent = `${decoded.p.length} pessoas`;
-                        rosterBox.classList.remove('hidden');
-
-                        if (decoded.id) {
-                            wishFormBox.classList.remove('hidden');
-                            const existingWish = (window.cloudSync?.wishesMap || {})[decoded.g.toLowerCase()] || '';
-                            document.getElementById('input-my-wish').value = existingWish;
-                            if (window.cloudSync?.ready && window.subscribeToGroupWishes) {
-                                window.subscribeToGroupWishes(decoded.id, renderParticipantRosterWithWishes);
-                            }
-                        } else {
-                            wishFormBox.classList.add('hidden');
-                        }
-
-                        renderParticipantRosterWithWishes(window.cloudSync?.wishesMap || {});
-                    } else {
-                        rosterBox.classList.add('hidden');
-                    }
-                    return true;
-                }
-            } catch (err) {
-                console.error('Erro ao decodificar link secreto:', err);
-            }
-            return false;
-        }
-
-        function resetToHome() {
-            if (isParticipantMode) {
-                showToast('Acesso restrito ao painel do organizador.', 'info');
-                return;
-            }
-            window.location.hash = '';
-            document.getElementById('view-reveal').classList.add('hidden');
-            document.getElementById('view-admin').classList.remove('hidden');
-        }
-
         function toggleRevealCard() {
             const inner = document.getElementById('reveal-card-inner');
-            isCardRevealed = !isCardRevealed;
+            isCardFlipped = !isCardFlipped;
 
-            if (isCardRevealed) {
+            if (isCardFlipped) {
                 inner.classList.add('flip-card-flipped');
-                if (typeof confetti === 'function') {
+                if (!hasCelebrated && typeof confetti === 'function') {
+                    hasCelebrated = true;
                     confetti({
                         particleCount: 70,
                         spread: 60,
                         origin: { y: 0.6 },
-                        colors: ['#e11d48', '#f59e0b', '#10b981']
+                        colors: ['#e11d48', '#f59e0b', '#10b981', '#ffffff']
                     });
                 }
             } else {
@@ -1041,78 +999,17 @@
             }
         }
 
-        /**
-         * UTILITÁRIOS DE UI (TOASTS, MODAIS E SANITIZAÇÃO)
-         */
-        function escapeHtml(str) {
-            return String(str)
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#039;');
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const toast = document.createElement('div');
-
-            const styles = {
-                success: 'bg-emerald-900 text-white border-emerald-700',
-                warning: 'bg-amber-900 text-white border-amber-700',
-                info: 'bg-slate-900 text-white border-slate-700'
-            };
-
-            const icons = {
-                success: 'ph-check-circle text-emerald-400',
-                warning: 'ph-warning text-amber-400',
-                info: 'ph-info text-sky-400'
-            };
-
-            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-xl text-xs font-semibold transition-all duration-300 transform translate-y-0 opacity-100 ${styles[type] || styles.info}`;
-            toast.innerHTML = `
-                <i class="ph-fill ${icons[type] || icons.info} text-lg shrink-0"></i>
-                <span>${escapeHtml(message)}</span>
-            `;
-
-            container.appendChild(toast);
-
-            setTimeout(() => {
-                toast.classList.add('opacity-0', '-translate-y-2');
-                setTimeout(() => toast.remove(), 300);
-            }, 3200);
-        }
-
-        function showConfirmModal(title, description, onConfirm) {
-            const modal = document.getElementById('confirm-modal');
-            const titleEl = document.getElementById('confirm-title');
-            const descEl = document.getElementById('confirm-desc');
-            const okBtn = document.getElementById('confirm-ok');
-            const cancelBtn = document.getElementById('confirm-cancel');
-
-            titleEl.textContent = title;
-            descEl.textContent = description;
-
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-
-            const cleanup = () => {
-                modal.classList.add('hidden');
-                modal.classList.remove('flex');
-            };
-
-            okBtn.onclick = () => {
-                cleanup();
-                onConfirm();
-            };
-            cancelBtn.onclick = cleanup;
+        function resetToHome() {
+            if (isParticipantMode) {
+                showToast('Você está no modo participante restrito.', 'info');
+                return;
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
         /**
-         * CONFIGURAÇÃO DE PWA (MANIFEST DINÂMICO E INSTALAÇÃO)
+         * CONFIGURAÇÃO DE PWA (MANIFEST DINÂMICO)
          */
-        let deferredInstallPrompt = null;
-
         function initPWA() {
             const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#be123c"/><path fill="#ffffff" d="M256 128c-26.5 0-48 21.5-48 48h96c0-26.5-21.5-48-48-48zm-112 64h224c17.7 0 32 14.3 32 32v32H112v-32c0-17.7 14.3-32 32-32zm-16 96h112v128H160c-17.7 0-32-14.3-32-32V288zm144 0h112v96c0 17.7-14.3 32-32 32H272V288z"/></svg>`;
             const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
@@ -1135,22 +1032,6 @@
             manifestLink.rel = 'manifest';
             manifestLink.href = URL.createObjectURL(manifestBlob);
             document.head.appendChild(manifestLink);
-
-            window.addEventListener('beforeinstallprompt', (e) => {
-                e.preventDefault();
-                deferredInstallPrompt = e;
-                const btn = document.getElementById('btn-install-pwa');
-                btn.classList.remove('hidden');
-                btn.classList.add('inline-flex');
-            });
-
-            document.getElementById('btn-install-pwa').addEventListener('click', async () => {
-                if (!deferredInstallPrompt) return;
-                deferredInstallPrompt.prompt();
-                await deferredInstallPrompt.userChoice;
-                deferredInstallPrompt = null;
-                document.getElementById('btn-install-pwa').classList.add('hidden');
-            });
         }
 
         /**
