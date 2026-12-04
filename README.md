@@ -22,7 +22,7 @@ Um Progressive Web App (PWA) 100% gratuito, online e responsivo desenvolvido em 
 
 * **Separação de Perfis (Admin vs. Participante):**
 
-  * **Admin (Organizador):** Acesso ao painel completo de cadastro, geração do sorteio, envio de links e um **Painel de Auditoria Mestre** (protegido por PIN opcional) caso algum familiar perca o link.
+  * **Admin (Organizador):** Acesso ao painel completo de cadastro, geração do sorteio, envio de links, limpeza total (local e na planilha) e um **Painel de Auditoria Mestre** (protegido por PIN opcional) caso algum familiar perca o link.
 
   * **Participante (Familiares):** Ao abrir o link recebido no WhatsApp (`#s=...`), o sistema entra em **Modo Participante Restrito**, exibindo apenas o cartão interativo com o resultado individual, a lista geral em ordem alfabética e o campo de sugestão de presente.
 
@@ -30,7 +30,9 @@ Um Progressive Web App (PWA) 100% gratuito, online e responsivo desenvolvido em 
 
 * **Brincadeira do Mascote / Caçula (`e Dante`):** Campo opcional no painel do Admin que adiciona um selo especial (por padrão, *"e Dante"*) ao cartão de revelação de todos os participantes, garantindo que o caçula da família seja lembrado por todos sem interferir no ciclo principal.
 
-* **Lista Geral & Dicas de Presente via Google Sheets:** Cada participante pode escrever o que gostaria de ganhar no campo *"Minha Sugestão de Presente"*. A dica é salva automaticamente em uma Planilha do Google (via Google Apps Script) e exibida na lista geral (em ordem alfabética) para todos os familiares, sem revelar quem tirou quem.
+* **Lista Geral & Dicas de Presente via Google Sheets:** Cada participante pode escrever o que gostaria de ganhar no campo *"Minha Sugestão de Presente"*. A dica é salva automaticamente em uma Planilha do Google (criada e gerenciada pelo `Code.gs`) e exibida na lista geral (em ordem alfabética) para todos os familiares, sem revelar quem tirou quem.
+
+* **Limpeza Sincronizada:** Ao clicar em **Limpar tudo** no painel Admin, o sistema zera tanto a lista local do navegador quanto os registros da aba `Banco_Dados` na Planilha Google (mantendo o cabeçalho intacto).
 
 * **PWA Instalável:** Pode ser adicionado à tela inicial do celular (Android e iOS) como um aplicativo nativo através do menu do navegador.
 
@@ -70,6 +72,6 @@ Um Progressive Web App (PWA) 100% gratuito, online e responsivo desenvolvido em 
 
 * **Phosphor Icons & Canvas Confetti:** Ícones e animação interativa na revelação do cartão.
 
-* **Google Sheets + Google Apps Script (`Code.gs`):** Backend gratuito em planilha para armazenamento e leitura das sugestões de presentes em tempo real.
+* **Google Sheets + Google Apps Script (`Code.gs`):** Backend gratuito em planilha com auto-setup (`configurarPlanilhaAutomatica`) para armazenamento, leitura e limpeza das sugestões de presentes.
 
 * **GitHub Pages:** Hospedagem estática gratuita e com HTTPS nativo.
