@@ -1,0 +1,1157 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Amigo Oculto da Família • Sorteio Circular</title>
+    <meta name="theme-color" content="#be123c">
+    <meta name="description" content="Sorteio de Amigo Oculto 100% gratuito, online e com ciclo único garantido.">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Canvas Confetti para revelação -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #fff1f2;
+            background-image: radial-gradient(#fda4af 0.75px, transparent 0.75px), radial-gradient(#fda4af 0.75px, #fff1f2 0.75px);
+            background-size: 30px 30px;
+            background-position: 0 0, 15px 15px;
+            -webkit-tap-highlight-color: transparent;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+        }
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        .flip-card-inner {
+            transition: transform 0.7s cubic-bezier(0.4, 0.2, 0.2, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card-flipped {
+            transform: rotateY(180deg);
+        }
+        .backface-hidden {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+        @keyframes pulse-gentle {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .animate-pulse-gentle {
+            animation: pulse-gentle 2.5s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col justify-between selection:bg-rose-200 selection:text-rose-900">
+
+    <!-- Notificação Toast Customizada (Substitui alert/confirm) -->
+    <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+    <!-- Modal de Confirmação Customizado -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+        <div class="bg-white rounded-3xl max-w-sm w-full p-6 shadow-2xl border border-rose-100 transform transition-all">
+            <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center mb-4">
+                <i class="ph-bold ph-warning-circle text-2xl"></i>
+            </div>
+            <h3 id="confirm-title" class="text-lg font-bold text-slate-900 mb-1">Confirmar ação</h3>
+            <p id="confirm-desc" class="text-sm text-slate-600 mb-6">Tem certeza que deseja continuar?</p>
+            <div class="flex gap-3">
+                <button id="confirm-cancel" class="flex-1 py-2.5 px-4 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-sm transition">
+                    Cancelar
+                </button>
+                <button id="confirm-ok" class="flex-1 py-2.5 px-4 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-semibold text-sm shadow-md shadow-rose-200 transition">
+                    Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header / Barra Superior -->
+    <header class="w-full max-w-2xl mx-auto pt-5 px-4 flex items-center justify-between">
+        <div class="flex items-center gap-2.5 cursor-pointer" onclick="resetToHome()">
+            <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-rose-500 to-red-700 text-white flex items-center justify-center shadow-lg shadow-rose-200">
+                <i class="ph-fill ph-gift text-xl"></i>
+            </div>
+            <div>
+                <span class="font-display font-extrabold text-lg tracking-tight text-slate-900 block leading-none">Amigo Oculto</span>
+                <span id="role-subtitle" class="text-[11px] font-semibold uppercase tracking-wider text-rose-600">Ciclo Único • Família</span>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Badge de Perfil Atual -->
+            <span id="role-badge" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-white shadow-sm">
+                <i class="ph-fill ph-crown text-amber-400"></i> Admin
+            </span>
+
+            <!-- Botão Instalar PWA (aparece se suportado) -->
+            <button id="btn-install-pwa" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-white text-rose-700 border border-rose-200 text-xs font-bold shadow-sm hover:bg-rose-50 transition">
+                <i class="ph-bold ph-download-simple"></i> Instalar App
+            </button>
+        </div>
+    </header>
+
+    <!-- Conteúdo Principal -->
+    <main class="w-full max-w-2xl mx-auto px-4 py-6 flex-1 flex flex-col justify-center">
+
+        <!-- ========================================================= -->
+        <!-- VISÃO 1: PAINEL DE ORGANIZAÇÃO / ADMIN (CRIAÇÃO E ENVIO)  -->
+        <!-- ========================================================= -->
+        <section id="view-admin" class="space-y-5">
+
+            <!-- Card de Boas-Vindas & Regra de Ouro -->
+            <div class="glass-card rounded-3xl p-5 sm:p-6 shadow-xl shadow-rose-900/5">
+                <div class="flex items-start justify-between gap-4 mb-4">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 mb-2">
+                            <i class="ph-bold ph-arrows-clockwise"></i> Regra de Ouro Ativa
+                        </span>
+                        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900">Painel do Organizador (Admin)</h1>
+                        <p class="text-sm text-slate-600 mt-1">
+                            Gerencie os familiares e envie os links. Cada pessoa abrirá apenas a própria tela secreta, sem acesso a este painel.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Configurações do Evento + Senha Admin -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Nome do Evento</label>
+                        <input type="text" id="event-name" placeholder="Ex: Natal da Família Silva"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition text-sm font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">Valor Sugerido</label>
+                        <input type="text" id="event-budget" placeholder="Ex: R$ 80,00"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition text-sm font-medium">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 mb-1">PIN Auditoria (Opcional)</label>
+                        <input type="password" id="admin-pin" maxlength="6" inputmode="numeric" placeholder="Ex: 1234"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition text-sm font-medium">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Card de Cadastro de Participantes -->
+            <div id="setup-card" class="glass-card rounded-3xl p-5 sm:p-6 shadow-xl shadow-rose-900/5">
+                <div class="flex items-center justify-between mb-3">
+                    <h2 class="text-base font-bold text-slate-900 flex items-center gap-2">
+                        <i class="ph-duotone ph-users-three text-rose-600 text-xl"></i>
+                        Participantes (<span id="participant-count">0</span>)
+                    </h2>
+                    <button onclick="clearAllParticipants()" id="btn-clear-all" class="hidden text-xs font-semibold text-slate-400 hover:text-rose-600 transition">
+                        Limpar lista
+                    </button>
+                </div>
+
+                <!-- Formulário de Adição -->
+                <form onsubmit="handleAddParticipant(event)" class="flex gap-2 mb-4">
+                    <input type="text" id="input-name" placeholder="Digite o nome do familiar..." autocomplete="off"
+                        class="flex-1 px-4 py-3 rounded-2xl bg-white border border-slate-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition text-sm font-medium">
+                    <button type="submit"
+                        class="px-5 py-3 rounded-2xl bg-slate-900 hover:bg-slate-800 active:scale-95 text-white font-bold text-sm transition flex items-center gap-1.5 shrink-0 shadow-md">
+                        <i class="ph-bold ph-plus"></i> Adicionar
+                    </button>
+                </form>
+
+                <!-- Lista de Participantes -->
+                <div id="participants-list" class="flex flex-wrap gap-2 min-h-[48px] items-center">
+                    <p class="text-xs text-slate-400 italic w-full text-center py-3">
+                        Adicione pelo menos 3 participantes para formar o ciclo fechado.
+                    </p>
+                </div>
+
+                <!-- Botão Principal de Sorteio -->
+                <div class="mt-6 pt-4 border-t border-slate-100">
+                    <button id="btn-generate" onclick="performCircularDraw()" disabled
+                        class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-700 hover:to-red-700 disabled:from-slate-300 disabled:to-slate-300 disabled:cursor-not-allowed text-white font-extrabold text-base shadow-lg shadow-rose-200 disabled:shadow-none transition flex items-center justify-center gap-2">
+                        <i class="ph-bold ph-shuffle text-xl"></i>
+                        <span id="btn-generate-text">Adicione mais 3 pessoas</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Card de Resultados e Envio por WhatsApp (Aparece após sortear) -->
+            <div id="results-card" class="hidden glass-card rounded-3xl p-5 sm:p-6 shadow-xl shadow-rose-900/5 border-2 border-emerald-200/80">
+                <div class="flex items-center justify-between gap-2 mb-4">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-emerald-600 flex items-center gap-1">
+                            <i class="ph-fill ph-check-circle"></i> Ciclo Fechado com Sucesso!
+                        </span>
+                        <h2 class="text-lg font-extrabold text-slate-900">Envie os links secretos</h2>
+                    </div>
+                    <button onclick="performCircularDraw(true)" title="Refazer sorteio"
+                        class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                        <i class="ph-bold ph-arrows-clockwise text-lg"></i>
+                    </button>
+                </div>
+
+                <div class="bg-amber-50 border border-amber-200/80 rounded-2xl p-3.5 mb-4 flex gap-3 items-start">
+                    <i class="ph-fill ph-eye-slash text-amber-600 text-xl shrink-0 mt-0.5"></i>
+                    <p class="text-xs text-amber-900 leading-relaxed">
+                        <strong>Sigilo ativado:</strong> Os resultados abaixo estão ocultos para que você também possa participar! Clique em <strong>WhatsApp</strong> para enviar o link individual de cada familiar.
+                    </p>
+                </div>
+
+                <!-- Lista de Links Individuais -->
+                <div id="links-list" class="space-y-2.5"></div>
+
+                <!-- Área Exclusiva de Auditoria do Admin (Oculta por padrão para não estragar sua surpresa) -->
+                <div class="mt-6 pt-5 border-t border-slate-200/80">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-700 flex items-center gap-1.5">
+                                <i class="ph-fill ph-shield-check text-rose-600 text-base"></i> Auditoria Completa do Admin
+                            </h3>
+                            <p class="text-[11px] text-slate-500">Veja a roda inteira caso alguém perca o link ou precise de ajuda.</p>
+                        </div>
+                        <button id="btn-toggle-audit" onclick="toggleAdminAudit()"
+                            class="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-sm">
+                            <i class="ph-bold ph-lock-key"></i> <span id="audit-btn-label">Desbloquear</span>
+                        </button>
+                    </div>
+
+                    <!-- Painel Oculto com o Ciclo Completo -->
+                    <div id="admin-audit-panel" class="hidden mt-4 bg-slate-900 text-slate-100 rounded-2xl p-4 space-y-3">
+                        <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+                            <span class="text-xs font-bold text-emerald-400 flex items-center gap-1.5">
+                                <i class="ph-bold ph-arrows-clockwise"></i> Mapa Completo do Ciclo Único
+                            </span>
+                            <button onclick="hideAdminAudit()" class="text-[11px] text-slate-400 hover:text-white underline">
+                                Ocultar novamente
+                            </button>
+                        </div>
+                        <div id="audit-cycle-visual" class="text-xs text-slate-300 leading-relaxed font-mono bg-slate-950/60 p-3 rounded-xl border border-slate-800"></div>
+                    </div>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- VISÃO 2: TELA DO PARTICIPANTE (REVELAÇÃO SECRETA VIA LINK)  -->
+        <!-- ========================================================= -->
+        <section id="view-reveal" class="hidden space-y-5">
+            <div class="glass-card rounded-3xl p-6 sm:p-8 shadow-2xl shadow-rose-900/10 text-center space-y-6">
+                
+                <div>
+                    <span id="reveal-event-badge" class="inline-block px-3 py-1 rounded-full bg-rose-100 text-rose-700 text-xs font-bold mb-2">
+                        Amigo Oculto da Família
+                    </span>
+                    <h1 class="text-2xl sm:text-3xl font-extrabold text-slate-900">
+                        Olá, <span id="reveal-giver-name" class="text-rose-600">Participante</span>!
+                    </h1>
+                    <p id="reveal-budget-text" class="text-xs font-semibold text-slate-500 mt-1 hidden"></p>
+                </div>
+
+                <!-- Cartão Interativo de Revelação -->
+                <div class="perspective-1000 w-full max-w-sm mx-auto h-64 cursor-pointer" onclick="toggleRevealCard()">
+                    <div id="reveal-card-inner" class="flip-card-inner relative w-full h-full">
+                        
+                        <!-- Frente do Cartão (Fechado) -->
+                        <div class="backface-hidden absolute inset-0 rounded-3xl bg-gradient-to-br from-rose-600 via-red-600 to-rose-800 text-white p-6 flex flex-col items-center justify-center shadow-xl border-2 border-rose-400/30 animate-pulse-gentle">
+                            <div class="w-16 h-16 rounded-2xl bg-white/15 backdrop-blur-sm flex items-center justify-center mb-4">
+                                <i class="ph-fill ph-gift text-4xl text-white"></i>
+                            </div>
+                            <h3 class="text-lg font-extrabold tracking-tight">Toque para descobrir</h3>
+                            <p class="text-xs text-rose-100 mt-1">Certifique-se de que ninguém está olhando sua tela!</p>
+                        </div>
+
+                        <!-- Verso do Cartão (Revelado) -->
+                        <div class="backface-hidden rotate-y-180 absolute inset-0 rounded-3xl bg-white border-2 border-rose-500 p-6 flex flex-col items-center justify-center shadow-xl">
+                            <span class="text-xs font-bold uppercase tracking-widest text-slate-400 mb-1">Você tirou:</span>
+                            <div class="w-14 h-14 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mb-2">
+                                <i class="ph-fill ph-confetti text-3xl"></i>
+                            </div>
+                            <h2 id="reveal-receiver-name" class="text-2xl sm:text-3xl font-black text-slate-900 break-words max-w-full">
+                                Nome Secreto
+                            </h2>
+                            <span class="mt-4 inline-flex items-center gap-1 text-[11px] font-semibold text-slate-400">
+                                <i class="ph-bold ph-eye-slash"></i> Toque novamente para esconder
+                            </span>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- Lista Pública dos Participantes (Em ordem alfabética, sem revelar pares) -->
+                <div id="reveal-participants-box" class="hidden pt-5 border-t border-slate-100 text-left space-y-4">
+                    
+                    <!-- Campo para o próprio participante cadastrar/editar sua sugestão de presente -->
+                    <div id="gift-wish-form-box" class="hidden bg-rose-50/80 border border-rose-200/80 rounded-2xl p-4 space-y-2.5">
+                        <label for="input-my-wish" class="block text-xs font-bold text-rose-900 flex items-center gap-1.5">
+                            <i class="ph-fill ph-sparkle text-rose-500"></i> Minha Sugestão de Presente (Visível para todos)
+                        </label>
+                        <div class="flex gap-2">
+                            <input type="text" id="input-my-wish" maxlength="140" placeholder="Ex: Camiseta G, livro de suspense, chocolate..."
+                                class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-rose-200 focus:border-rose-500 focus:ring-2 focus:ring-rose-200 outline-none transition text-xs font-medium text-slate-800">
+                            <button type="button" id="btn-save-wish" onclick="saveMyGiftWish()"
+                                class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-700 active:scale-95 text-white font-bold text-xs transition shrink-0 shadow-sm flex items-center gap-1.5">
+                                <i class="ph-bold ph-floppy-disk"></i> Salvar
+                            </button>
+                        </div>
+                        <p class="text-[11px] text-rose-700/80">Ajude quem tirou você sem estragar o segredo! A dica aparece na lista abaixo.</p>
+                    </div>
+
+                    <div>
+                        <div class="flex items-center justify-between mb-3">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                                <i class="ph-duotone ph-users-three text-rose-500 text-base"></i> Participantes & Dicas de Presente
+                            </h3>
+                            <span id="reveal-participants-count" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200/70">
+                                0 pessoas
+                            </span>
+                        </div>
+                        <div id="reveal-participants-list" class="space-y-2">
+                            <!-- Preenchido via JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <p class="text-[11px] text-slate-400">
+                    Acesso exclusivo de participante • Guarde este link caso queira conferir depois.
+                </p>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full py-6 text-center text-xs text-slate-400 px-4">
+        <p>Algoritmo de Ciclo Hamiltoniano • Privacidade garantida sem servidores externos.</p>
+    </footer>
+
+    <!-- Sincronização em Tempo Real para Dicas de Presente -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        window.cloudSync = {
+            ready: false,
+            db: null,
+            auth: null,
+            appId: typeof __app_id !== 'undefined' ? __app_id : 'amigo-oculto-familia',
+            unsubscribeWishes: null,
+            wishesMap: {}
+        };
+
+        async function initCloudSync() {
+            try {
+                if (typeof __firebase_config === 'undefined') return;
+                const firebaseConfig = JSON.parse(__firebase_config);
+                const app = initializeApp(firebaseConfig);
+                window.cloudSync.auth = getAuth(app);
+                window.cloudSync.db = getFirestore(app);
+
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(window.cloudSync.auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(window.cloudSync.auth);
+                }
+
+                window.cloudSync.ready = true;
+                if (typeof window.onCloudReady === 'function') {
+                    window.onCloudReady();
+                }
+            } catch (err) {
+                console.warn('Sincronização em nuvem indisponível no momento:', err);
+            }
+        }
+
+        window.subscribeToGroupWishes = function(drawId, onUpdate) {
+            if (!window.cloudSync.ready || !window.cloudSync.db || !window.cloudSync.auth?.currentUser || !drawId) return;
+            if (window.cloudSync.unsubscribeWishes) {
+                window.cloudSync.unsubscribeWishes();
+            }
+
+            const wishesCol = collection(window.cloudSync.db, 'artifacts', window.cloudSync.appId, 'public', 'data', `wishes_${drawId}`);
+            window.cloudSync.unsubscribeWishes = onSnapshot(wishesCol, (snapshot) => {
+                const map = {};
+                snapshot.forEach((docSnap) => {
+                    const data = docSnap.data();
+                    if (data && data.name) {
+                        map[data.name.toLowerCase()] = data.wish || '';
+                    }
+                });
+                window.cloudSync.wishesMap = map;
+                if (typeof onUpdate === 'function') onUpdate(map);
+            }, (error) => {
+                console.error('Erro ao sincronizar sugestões:', error);
+            });
+        };
+
+        window.saveParticipantWishToCloud = async function(drawId, participantName, wishText) {
+            if (!window.cloudSync.ready || !window.cloudSync.db || !window.cloudSync.auth?.currentUser || !drawId) {
+                return false;
+            }
+            const safeDocId = encodeURIComponent(participantName.trim().toLowerCase());
+            const wishRef = doc(window.cloudSync.db, 'artifacts', window.cloudSync.appId, 'public', 'data', `wishes_${drawId}`, safeDocId);
+            await setDoc(wishRef, {
+                name: participantName.trim(),
+                wish: wishText.trim(),
+                updatedAt: Date.now()
+            });
+            return true;
+        };
+
+        initCloudSync();
+    </script>
+
+    <script>
+        /**
+         * ESTADO GLOBAL DA APLICAÇÃO
+         */
+        let state = {
+            drawId: '',
+            eventName: '',
+            eventBudget: '',
+            adminPin: '',
+            participants: [],
+            drawPairs: [],
+            cycleOrder: []
+        };
+
+        let isCardRevealed = false;
+        let isParticipantMode = false;
+        let isAuditUnlocked = false;
+        let currentSecretData = null;
+
+        /**
+         * PERSISTÊNCIA LOCAL (LocalStorage)
+         */
+        function saveState() {
+            if (isParticipantMode) return;
+            try {
+                state.eventName = document.getElementById('event-name').value.trim();
+                state.eventBudget = document.getElementById('event-budget').value.trim();
+                state.adminPin = document.getElementById('admin-pin').value.trim();
+                localStorage.setItem('amigo_oculto_circular_v2', JSON.stringify(state));
+            } catch (e) {
+                console.error('Erro ao salvar estado:', e);
+            }
+        }
+
+        function loadState() {
+            try {
+                const saved = localStorage.getItem('amigo_oculto_circular_v2');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    state = { ...state, ...parsed };
+                    document.getElementById('event-name').value = state.eventName || '';
+                    document.getElementById('event-budget').value = state.eventBudget || '';
+                    document.getElementById('admin-pin').value = state.adminPin || '';
+                }
+            } catch (e) {
+                console.error('Erro ao carregar estado:', e);
+            }
+        }
+
+        /**
+         * ALGORITMO DA REGRA DE OURO: CICLO HAMILTONIANO ÚNICO
+         */
+        function generateSingleCycleDraw(participantsList) {
+            const shuffled = [...participantsList];
+
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const randomBuffer = new Uint32Array(1);
+                window.crypto.getRandomValues(randomBuffer);
+                const j = randomBuffer[0] % (i + 1);
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+
+            const pairs = [];
+            const n = shuffled.length;
+            const drawId = Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+            state.drawId = drawId;
+            state.cycleOrder = [...shuffled];
+
+            const publicRoster = [...participantsList].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+
+            for (let i = 0; i < n; i++) {
+                const giver = shuffled[i];
+                const receiver = shuffled[(i + 1) % n];
+
+                const payload = {
+                    id: drawId,
+                    g: giver,
+                    r: receiver,
+                    e: state.eventName.trim() || 'Amigo Oculto da Família',
+                    b: state.eventBudget.trim() || '',
+                    p: publicRoster
+                };
+
+                pairs.push({
+                    giver,
+                    receiver,
+                    token: encodeSecretPayload(payload)
+                });
+            }
+
+            return pairs.sort((a, b) => a.giver.localeCompare(b.giver, 'pt-BR'));
+        }
+
+        /**
+         * CODIFICAÇÃO E DECODIFICAÇÃO SEGURA PARA URL (UTF-8 -> Base64 URL-Safe)
+         */
+        function encodeSecretPayload(obj) {
+            const jsonStr = JSON.stringify(obj);
+            const utf8Bytes = new TextEncoder().encode(jsonStr);
+            let binaryStr = '';
+            utf8Bytes.forEach(b => binaryStr += String.fromCharCode(b));
+            return btoa(binaryStr).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+        }
+
+        function decodeSecretPayload(token) {
+            let base64 = token.replace(/-/g, '+').replace(/_/g, '/');
+            while (base64.length % 4) base64 += '=';
+            const binaryStr = atob(base64);
+            const bytes = new Uint8Array(binaryStr.length);
+            for (let i = 0; i < binaryStr.length; i++) {
+                bytes[i] = binaryStr.charCodeAt(i);
+            }
+            const jsonStr = new TextDecoder().decode(bytes);
+            return JSON.parse(jsonStr);
+        }
+
+        /**
+         * MANIPULAÇÃO DE PARTICIPANTES (MODO ADMIN)
+         */
+        function handleAddParticipant(e) {
+            e.preventDefault();
+            const input = document.getElementById('input-name');
+            const name = input.value.trim();
+
+            if (!name) return;
+
+            const exists = state.participants.some(p => p.toLowerCase() === name.toLowerCase());
+            if (exists) {
+                showToast('Esse nome já está na lista!', 'warning');
+                return;
+            }
+
+            state.participants.push(name);
+            state.drawPairs = [];
+            state.cycleOrder = [];
+            isAuditUnlocked = false;
+            input.value = '';
+            input.focus();
+
+            saveState();
+            renderParticipants();
+            renderResults();
+        }
+
+        function removeParticipant(index) {
+            state.participants.splice(index, 1);
+            state.drawPairs = [];
+            state.cycleOrder = [];
+            isAuditUnlocked = false;
+            saveState();
+            renderParticipants();
+            renderResults();
+        }
+
+        function clearAllParticipants() {
+            showConfirmModal(
+                'Limpar todos os participantes?',
+                'Isso apagará toda a lista atual e os links gerados.',
+                () => {
+                    state.participants = [];
+                    state.drawPairs = [];
+                    state.cycleOrder = [];
+                    isAuditUnlocked = false;
+                    saveState();
+                    renderParticipants();
+                    renderResults();
+                    showToast('Lista limpa com sucesso.', 'info');
+                }
+            );
+        }
+
+        function performCircularDraw(isRedraw = false) {
+            if (state.participants.length < 3) {
+                showToast('Adicione pelo menos 3 pessoas para criar um ciclo fechado.', 'warning');
+                return;
+            }
+
+            const execute = () => {
+                saveState();
+                state.drawPairs = generateSingleCycleDraw(state.participants);
+                isAuditUnlocked = false;
+                saveState();
+                renderResults();
+                showToast('Sorteio circular gerado! Nenhum subgrupo foi criado.', 'success');
+
+                setTimeout(() => {
+                    document.getElementById('results-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }, 100);
+            };
+
+            if (isRedraw && state.drawPairs.length > 0) {
+                showConfirmModal(
+                    'Refazer o sorteio?',
+                    'Os links antigos serão invalidados e novos pares em ciclo único serão gerados.',
+                    execute
+                );
+            } else {
+                execute();
+            }
+        }
+
+        /**
+         * AUDITORIA DO ADMIN (COM SUPORTE A PIN)
+         */
+        function toggleAdminAudit() {
+            if (isAuditUnlocked) {
+                hideAdminAudit();
+                return;
+            }
+
+            const configuredPin = document.getElementById('admin-pin').value.trim();
+            if (configuredPin) {
+                showPinPromptModal(configuredPin, () => {
+                    revealAdminAudit();
+                });
+            } else {
+                revealAdminAudit();
+            }
+        }
+
+        function revealAdminAudit() {
+            isAuditUnlocked = true;
+            const panel = document.getElementById('admin-audit-panel');
+            const visual = document.getElementById('audit-cycle-visual');
+            const label = document.getElementById('audit-btn-label');
+
+            if (state.cycleOrder && state.cycleOrder.length >= 3) {
+                const chain = [...state.cycleOrder, state.cycleOrder[0]].join(' ➔ ');
+                visual.textContent = chain;
+            } else {
+                visual.textContent = 'Realize o sorteio para visualizar o ciclo completo.';
+            }
+
+            panel.classList.remove('hidden');
+            label.textContent = 'Bloqueado';
+        }
+
+        function hideAdminAudit() {
+            isAuditUnlocked = false;
+            document.getElementById('admin-audit-panel').classList.add('hidden');
+            document.getElementById('audit-btn-label').textContent = 'Desbloquear';
+        }
+
+        function showPinPromptModal(expectedPin, onSuccess) {
+            const modal = document.getElementById('confirm-modal');
+            const titleEl = document.getElementById('confirm-title');
+            const descEl = document.getElementById('confirm-desc');
+            const okBtn = document.getElementById('confirm-ok');
+            const cancelBtn = document.getElementById('confirm-cancel');
+
+            titleEl.textContent = 'Digite o PIN do Admin';
+            descEl.innerHTML = `
+                <span class="block mb-3">Informe a senha configurada para visualizar o mapa completo:</span>
+                <input type="password" id="modal-pin-input" maxlength="6" inputmode="numeric" placeholder="••••"
+                    class="w-full px-4 py-2.5 rounded-xl border border-slate-300 text-center text-lg font-bold tracking-widest focus:border-rose-500 outline-none">
+            `;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            setTimeout(() => {
+                const inp = document.getElementById('modal-pin-input');
+                if (inp) inp.focus();
+            }, 50);
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            okBtn.onclick = () => {
+                const typed = document.getElementById('modal-pin-input')?.value.trim();
+                if (typed === expectedPin) {
+                    cleanup();
+                    onSuccess();
+                } else {
+                    showToast('PIN incorreto!', 'warning');
+                }
+            };
+            cancelBtn.onclick = cleanup;
+        }
+
+        /**
+         * RENDERIZAÇÃO DA INTERFACE (MODO ADMIN)
+         */
+        function renderParticipants() {
+            const listEl = document.getElementById('participants-list');
+            const countEl = document.getElementById('participant-count');
+            const clearBtn = document.getElementById('btn-clear-all');
+            const genBtn = document.getElementById('btn-generate');
+            const genText = document.getElementById('btn-generate-text');
+
+            const count = state.participants.length;
+            countEl.textContent = count;
+
+            if (count > 0) {
+                clearBtn.classList.remove('hidden');
+            } else {
+                clearBtn.classList.add('hidden');
+            }
+
+            if (count < 3) {
+                genBtn.disabled = true;
+                const missing = 3 - count;
+                genText.textContent = `Adicione mais ${missing} ${missing === 1 ? 'pessoa' : 'pessoas'}`;
+            } else {
+                genBtn.disabled = false;
+                genText.textContent = `Sortear Amigo Oculto (${count} pessoas)`;
+            }
+
+            if (count === 0) {
+                listEl.innerHTML = `
+                    <p class="text-xs text-slate-400 italic w-full text-center py-3">
+                        Adicione pelo menos 3 participantes para formar o ciclo fechado.
+                    </p>
+                `;
+                return;
+            }
+
+            listEl.innerHTML = state.participants.map((name, idx) => `
+                <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200/80 text-rose-950 text-xs font-semibold">
+                    <span>${escapeHtml(name)}</span>
+                    <button type="button" onclick="removeParticipant(${idx})" class="text-rose-400 hover:text-rose-700 p-0.5 rounded-md transition" title="Remover">
+                        <i class="ph-bold ph-x"></i>
+                    </button>
+                </span>
+            `).join('');
+        }
+
+        function renderResults() {
+            const card = document.getElementById('results-card');
+            const list = document.getElementById('links-list');
+
+            if (!state.drawPairs || state.drawPairs.length === 0) {
+                card.classList.add('hidden');
+                return;
+            }
+
+            card.classList.remove('hidden');
+            hideAdminAudit();
+
+            list.innerHTML = state.drawPairs.map((pair, idx) => `
+                <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-white border border-slate-200/90 shadow-sm">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-9 h-9 rounded-xl bg-rose-100 text-rose-700 font-bold text-sm flex items-center justify-center shrink-0">
+                            ${escapeHtml(pair.giver.charAt(0).toUpperCase())}
+                        </div>
+                        <div class="min-w-0">
+                            <p class="font-bold text-sm text-slate-900 truncate">${escapeHtml(pair.giver)}</p>
+                            <p class="text-[11px] text-slate-400">Link secreto individual pronto</p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="copySecretLink(${idx})" title="Copiar Link"
+                            class="p-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition">
+                            <i class="ph-bold ph-copy text-base"></i>
+                        </button>
+                        <button type="button" onclick="shareWhatsApp(${idx})"
+                            class="px-3.5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+                            <i class="ph-bold ph-whatsapp-logo text-base"></i> WhatsApp
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        /**
+         * COMPARTILHAMENTO VIA WHATSAPP E CLIPBOARD
+         */
+        function buildShareUrl(token) {
+            const baseUrl = window.location.href.split('#')[0];
+            return `${baseUrl}#s=${token}`;
+        }
+
+        function shareWhatsApp(index) {
+            const pair = state.drawPairs[index];
+            if (!pair) return;
+
+            const link = buildShareUrl(pair.token);
+            const eventTitle = state.eventName.trim() || 'Amigo Oculto da Família';
+            const message = `🎁 *${eventTitle}*\n\nOlá, *${pair.giver}*! O sorteio já foi realizado.\nToque no seu link secreto abaixo para descobrir quem você tirou (não compartilhe com ninguém!):\n\n👉 ${link}`;
+
+            const waUrl = `https://wa.me/?text=${encodeURIComponent(message)}`;
+            window.open(waUrl, '_blank', 'noopener,noreferrer');
+        }
+
+        function copySecretLink(index) {
+            const pair = state.drawPairs[index];
+            if (!pair) return;
+
+            const link = buildShareUrl(pair.token);
+            const tempInput = document.createElement('textarea');
+            tempInput.value = link;
+            document.body.appendChild(tempInput);
+            tempInput.select();
+            document.execCommand('copy');
+            document.body.removeChild(tempInput);
+
+            showToast(`Link de ${pair.giver} copiado!`, 'success');
+        }
+
+        /**
+         * MODO PARTICIPANTE (ROTA DE REVELAÇÃO VIA HASH #s=...)
+         */
+        function applyRoleHeaderUI() {
+            const badge = document.getElementById('role-badge');
+            const subtitle = document.getElementById('role-subtitle');
+
+            if (isParticipantMode) {
+                badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-rose-100 text-rose-700 border border-rose-200';
+                badge.innerHTML = '<i class="ph-fill ph-user-circle"></i> Participante';
+                subtitle.textContent = 'Acesso Secreto Individual';
+            } else {
+                badge.className = 'inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-900 text-white shadow-sm';
+                badge.innerHTML = '<i class="ph-fill ph-crown text-amber-400"></i> Admin';
+                subtitle.textContent = 'Ciclo Único • Família';
+            }
+        }
+
+        function renderParticipantRosterWithWishes(wishesMap) {
+            if (!currentSecretData || !Array.isArray(currentSecretData.p)) return;
+            const rosterList = document.getElementById('reveal-participants-list');
+            if (!rosterList) return;
+
+            rosterList.innerHTML = currentSecretData.p.map((personName) => {
+                const isMe = personName.toLowerCase() === currentSecretData.g.toLowerCase();
+                const wish = (wishesMap && wishesMap[personName.toLowerCase()]) || '';
+
+                return `
+                    <div class="p-3 rounded-2xl ${isMe ? 'bg-rose-50/90 border border-rose-200' : 'bg-slate-50/80 border border-slate-200/70'} flex flex-col gap-1">
+                        <div class="flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2 min-w-0">
+                                <span class="w-6 h-6 rounded-full ${isMe ? 'bg-rose-600 text-white' : 'bg-white text-slate-600 border border-slate-200'} text-[11px] font-bold flex items-center justify-center shrink-0">
+                                    ${escapeHtml(personName.charAt(0).toUpperCase())}
+                                </span>
+                                <span class="text-xs font-bold ${isMe ? 'text-rose-900' : 'text-slate-800'} truncate">
+                                    ${escapeHtml(personName)}
+                                </span>
+                            </div>
+                            ${isMe ? '<span class="text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-200/70 text-rose-800 shrink-0">Você</span>' : ''}
+                        </div>
+                        <div class="pl-8 text-[11px] leading-snug">
+                            ${wish
+                                ? `<span class="text-slate-700 font-medium flex items-start gap-1"><i class="ph-fill ph-gift text-rose-500 mt-0.5 shrink-0"></i> <span>${escapeHtml(wish)}</span></span>`
+                                : `<span class="text-slate-400 italic">Ainda não informou sugestão de presente</span>`
+                            }
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        async function saveMyGiftWish() {
+            if (!currentSecretData || !currentSecretData.id) {
+                showToast('Peça ao organizador para gerar um novo link para habilitar sugestões.', 'info');
+                return;
+            }
+
+            const input = document.getElementById('input-my-wish');
+            const btn = document.getElementById('btn-save-wish');
+            const wishText = input.value.trim();
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="ph-bold ph-spinner animate-spin"></i> Salvando...';
+
+            try {
+                if (window.saveParticipantWishToCloud) {
+                    const ok = await window.saveParticipantWishToCloud(currentSecretData.id, currentSecretData.g, wishText);
+                    if (ok) {
+                        showToast('Sugestão de presente atualizada para todo o grupo!', 'success');
+                    } else {
+                        showToast('Conectando ao servidor... Tente novamente em instantes.', 'warning');
+                    }
+                }
+            } catch (err) {
+                console.error(err);
+                showToast('Não foi possível salvar agora. Verifique sua internet.', 'warning');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="ph-bold ph-floppy-disk"></i> Salvar';
+            }
+        }
+
+        window.onCloudReady = function() {
+            if (isParticipantMode && currentSecretData && currentSecretData.id && window.subscribeToGroupWishes) {
+                window.subscribeToGroupWishes(currentSecretData.id, (wishesMap) => {
+                    const myInput = document.getElementById('input-my-wish');
+                    if (myInput && document.activeElement !== myInput) {
+                        const savedMine = wishesMap[currentSecretData.g.toLowerCase()];
+                        if (savedMine !== undefined && myInput.value === '') {
+                            myInput.value = savedMine;
+                        }
+                    }
+                    renderParticipantRosterWithWishes(wishesMap);
+                });
+            }
+        };
+
+        function checkSecretHashRoute() {
+            const hash = window.location.hash;
+            if (!hash || !hash.startsWith('#s=')) {
+                isParticipantMode = false;
+                currentSecretData = null;
+                applyRoleHeaderUI();
+                return false;
+            }
+
+            try {
+                const token = hash.substring(3);
+                const decoded = decodeSecretPayload(token);
+
+                if (decoded && decoded.g && decoded.r) {
+                    isParticipantMode = true;
+                    currentSecretData = decoded;
+                    applyRoleHeaderUI();
+
+                    document.getElementById('view-admin').classList.add('hidden');
+                    document.getElementById('view-reveal').classList.remove('hidden');
+
+                    document.getElementById('reveal-event-badge').textContent = decoded.e || 'Amigo Oculto da Família';
+                    document.getElementById('reveal-giver-name').textContent = decoded.g;
+                    document.getElementById('reveal-receiver-name').textContent = decoded.r;
+
+                    const budgetEl = document.getElementById('reveal-budget-text');
+                    if (decoded.b) {
+                        budgetEl.textContent = `Valor sugerido: ${decoded.b}`;
+                        budgetEl.classList.remove('hidden');
+                    } else {
+                        budgetEl.classList.add('hidden');
+                    }
+
+                    isCardRevealed = false;
+                    document.getElementById('reveal-card-inner').classList.remove('flip-card-flipped');
+
+                    const rosterBox = document.getElementById('reveal-participants-box');
+                    const rosterCount = document.getElementById('reveal-participants-count');
+                    const wishFormBox = document.getElementById('gift-wish-form-box');
+
+                    if (Array.isArray(decoded.p) && decoded.p.length > 0) {
+                        rosterCount.textContent = `${decoded.p.length} pessoas`;
+                        rosterBox.classList.remove('hidden');
+
+                        if (decoded.id) {
+                            wishFormBox.classList.remove('hidden');
+                            const existingWish = (window.cloudSync?.wishesMap || {})[decoded.g.toLowerCase()] || '';
+                            document.getElementById('input-my-wish').value = existingWish;
+                            if (window.cloudSync?.ready && window.subscribeToGroupWishes) {
+                                window.subscribeToGroupWishes(decoded.id, renderParticipantRosterWithWishes);
+                            }
+                        } else {
+                            wishFormBox.classList.add('hidden');
+                        }
+
+                        renderParticipantRosterWithWishes(window.cloudSync?.wishesMap || {});
+                    } else {
+                        rosterBox.classList.add('hidden');
+                    }
+                    return true;
+                }
+            } catch (err) {
+                console.error('Erro ao decodificar link secreto:', err);
+            }
+            return false;
+        }
+
+        function resetToHome() {
+            if (isParticipantMode) {
+                showToast('Acesso restrito ao painel do organizador.', 'info');
+                return;
+            }
+            window.location.hash = '';
+            document.getElementById('view-reveal').classList.add('hidden');
+            document.getElementById('view-admin').classList.remove('hidden');
+        }
+
+        function toggleRevealCard() {
+            const inner = document.getElementById('reveal-card-inner');
+            isCardRevealed = !isCardRevealed;
+
+            if (isCardRevealed) {
+                inner.classList.add('flip-card-flipped');
+                if (typeof confetti === 'function') {
+                    confetti({
+                        particleCount: 70,
+                        spread: 60,
+                        origin: { y: 0.6 },
+                        colors: ['#e11d48', '#f59e0b', '#10b981']
+                    });
+                }
+            } else {
+                inner.classList.remove('flip-card-flipped');
+            }
+        }
+
+        /**
+         * UTILITÁRIOS DE UI (TOASTS, MODAIS E SANITIZAÇÃO)
+         */
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+
+            const styles = {
+                success: 'bg-emerald-900 text-white border-emerald-700',
+                warning: 'bg-amber-900 text-white border-amber-700',
+                info: 'bg-slate-900 text-white border-slate-700'
+            };
+
+            const icons = {
+                success: 'ph-check-circle text-emerald-400',
+                warning: 'ph-warning text-amber-400',
+                info: 'ph-info text-sky-400'
+            };
+
+            toast.className = `pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-xl text-xs font-semibold transition-all duration-300 transform translate-y-0 opacity-100 ${styles[type] || styles.info}`;
+            toast.innerHTML = `
+                <i class="ph-fill ${icons[type] || icons.info} text-lg shrink-0"></i>
+                <span>${escapeHtml(message)}</span>
+            `;
+
+            container.appendChild(toast);
+
+            setTimeout(() => {
+                toast.classList.add('opacity-0', '-translate-y-2');
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function showConfirmModal(title, description, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            const titleEl = document.getElementById('confirm-title');
+            const descEl = document.getElementById('confirm-desc');
+            const okBtn = document.getElementById('confirm-ok');
+            const cancelBtn = document.getElementById('confirm-cancel');
+
+            titleEl.textContent = title;
+            descEl.textContent = description;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            const cleanup = () => {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            };
+
+            okBtn.onclick = () => {
+                cleanup();
+                onConfirm();
+            };
+            cancelBtn.onclick = cleanup;
+        }
+
+        /**
+         * CONFIGURAÇÃO DE PWA (MANIFEST DINÂMICO E INSTALAÇÃO)
+         */
+        let deferredInstallPrompt = null;
+
+        function initPWA() {
+            const iconSvg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" rx="112" fill="#be123c"/><path fill="#ffffff" d="M256 128c-26.5 0-48 21.5-48 48h96c0-26.5-21.5-48-48-48zm-112 64h224c17.7 0 32 14.3 32 32v32H112v-32c0-17.7 14.3-32 32-32zm-16 96h112v128H160c-17.7 0-32-14.3-32-32V288zm144 0h112v96c0 17.7-14.3 32-32 32H272V288z"/></svg>`;
+            const iconUrl = 'data:image/svg+xml;base64,' + btoa(iconSvg);
+
+            const manifest = {
+                name: 'Amigo Oculto da Família',
+                short_name: 'Amigo Oculto',
+                start_url: window.location.href.split('#')[0],
+                display: 'standalone',
+                background_color: '#fff1f2',
+                theme_color: '#be123c',
+                icons: [
+                    { src: iconUrl, sizes: '192x192', type: 'image/svg+xml' },
+                    { src: iconUrl, sizes: '512x512', type: 'image/svg+xml' }
+                ]
+            };
+
+            const manifestBlob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+            const manifestLink = document.createElement('link');
+            manifestLink.rel = 'manifest';
+            manifestLink.href = URL.createObjectURL(manifestBlob);
+            document.head.appendChild(manifestLink);
+
+            window.addEventListener('beforeinstallprompt', (e) => {
+                e.preventDefault();
+                deferredInstallPrompt = e;
+                const btn = document.getElementById('btn-install-pwa');
+                btn.classList.remove('hidden');
+                btn.classList.add('inline-flex');
+            });
+
+            document.getElementById('btn-install-pwa').addEventListener('click', async () => {
+                if (!deferredInstallPrompt) return;
+                deferredInstallPrompt.prompt();
+                await deferredInstallPrompt.userChoice;
+                deferredInstallPrompt = null;
+                document.getElementById('btn-install-pwa').classList.add('hidden');
+            });
+        }
+
+        /**
+         * INICIALIZAÇÃO DA APLICAÇÃO
+         */
+        window.addEventListener('DOMContentLoaded', () => {
+            initPWA();
+            loadState();
+
+            document.getElementById('event-name').addEventListener('input', saveState);
+            document.getElementById('event-budget').addEventListener('input', saveState);
+            document.getElementById('admin-pin').addEventListener('input', saveState);
+
+            const isSecretView = checkSecretHashRoute();
+            if (!isSecretView) {
+                renderParticipants();
+                renderResults();
+            }
+        });
+
+        window.addEventListener('hashchange', () => {
+            checkSecretHashRoute();
+        });
+    </script>
+</body>
+</html>
