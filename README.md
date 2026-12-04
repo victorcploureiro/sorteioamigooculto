@@ -26,6 +26,8 @@ Um Progressive Web App (PWA) 100% gratuito, online e responsivo desenvolvido em 
 
   * **Participante (Familiares):** Ao abrir o link recebido no WhatsApp (`#s=...`), o sistema entra em **Modo Participante Restrito**, exibindo apenas o cartão interativo com o resultado individual, a lista geral em ordem alfabética e o campo de sugestão de presente.
 
+* **Envio Otimizado via WhatsApp + Controle de Status:** Permite cadastrar o número de WhatsApp (com DDD) de cada familiar para abrir a conversa direta (`wa.me`) com uma mensagem curta e o link secreto em evidência, além de marcar visualmente quem já recebeu (**Enviado**).
+
 * **Brincadeira do Mascote / Caçula (`e Dante`):** Campo opcional no painel do Admin que adiciona um selo especial (por padrão, *"e Dante"*) ao cartão de revelação de todos os participantes, garantindo que o caçula da família seja lembrado por todos sem interferir no ciclo principal.
 
 * **Lista Geral & Dicas de Presente via Google Sheets:** Cada participante pode escrever o que gostaria de ganhar no campo *"Minha Sugestão de Presente"*. A dica é salva automaticamente em uma Planilha do Google (via Google Apps Script) e exibida na lista geral (em ordem alfabética) para todos os familiares, sem revelar quem tirou quem.
@@ -46,11 +48,11 @@ Um Progressive Web App (PWA) 100% gratuito, online e responsivo desenvolvido em 
 
 2. Preencha o **Nome do Evento**, o **Valor Sugerido**, um **PIN de Auditoria** opcional (para não estragar sua própria surpresa), o campo **Mascote / Caçula** e confira a **URL da Planilha Google**.
 
-3. Adicione **todos os participantes** — **lembre-se de incluir o seu próprio nome na lista** caso você também vá participar do sorteio (mínimo de 3 pessoas).
+3. Adicione **todos os participantes** (com o WhatsApp opcional com DDD) — **lembre-se de incluir o seu próprio nome na lista** caso você também vá participar do sorteio (mínimo de 3 pessoas).
 
 4. Clique em **Sortear Amigo Oculto**.
 
-5. Clique no botão **WhatsApp** ao lado de cada nome para enviar o link secreto individual para cada familiar (inclusive o seu!).
+5. Clique no botão **Enviar / WhatsApp** ao lado de cada nome para disparar o link secreto individual para cada familiar (inclusive o seu!).
 
 
 
@@ -68,6 +70,6 @@ Um Progressive Web App (PWA) 100% gratuito, online e responsivo desenvolvido em 
 
 * **Phosphor Icons & Canvas Confetti:** Ícones e animação interativa na revelação do cartão.
 
-* **Google Sheets + Google Apps Script:** Backend gratuito em planilha para armazenamento e leitura das sugestões de presentes em tempo real.
+* **Google Sheets + Google Apps Script (`Code.gs`):** Backend gratuito em planilha para armazenamento e leitura das sugestões de presentes em tempo real.
 
 * **GitHub Pages:** Hospedagem estática gratuita e com HTTPS nativo.
